@@ -67,7 +67,8 @@ Rutas (app `cuentas`):
 | `/cuentas/confirma-tu-correo/` | Aviso de correo enviado y botón «Reenviar correo» |
 | `/cuentas/verificar/<token>/` | Enlace que activa la cuenta |
 | `/cuentas/reenviar-correo/` | Reenvío del enlace |
-| `/cuentas/iniciar-sesion/` | **Provisional**: se reemplaza al implementar «Iniciar sesión» |
+| `/cuentas/iniciar-sesion/` | Inicio de sesión (ver más abajo) |
+| `/cuentas/inicio/` | Pantalla de inicio (requiere sesión) |
 
 ### Probarlo en local
 
@@ -105,3 +106,93 @@ export DEFAULT_FROM_EMAIL="Reserva-Hub <tu_cuenta@gmail.com>"
 ```
 
 No subas credenciales al repositorio.
+
+
+## Inicio de sesión (caso de uso 2)
+
+- Se entra con **correo y contraseña** en `/cuentas/iniciar-sesion/`. Solo pueden entrar las cuentas **activas** (con el correo ya verificado).
+- Si la cuenta aún está pendiente de verificación, no se crea la sesión y se ofrece «Reenviar correo».
+- Tras iniciar sesión se lleva a `/cuentas/inicio/` (o a la página que se pidió, si es del mismo sitio).
+- La sesión usa el sistema de sesiones de Django (cookie de sesión; duración por defecto de 2 semanas).
+- **Cerrar sesión aún no está implementado** (es otro caso de uso). Mientras tanto, para salir borra la cookie de sesión del navegador o usa una ventana privada.
+
+Probarlo: registra una cuenta, abre el enlace del correo que imprime la terminal y luego inicia sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/>.
+
+Pruebas del caso de uso: `python manage.py test cuentas.tests.test_inicio_sesion`
+
+## Publicar espacio (caso de uso 4)
+
+Solo pueden entrar cuentas de tipo Empresa que hayan iniciado sesión. Rutas de la app `espacios`:
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/` | Mis espacios |
+| `/espacios/publicar/` | Paso 1: información general y fotos |
+| `/espacios/publicar/precio-y-horarios/` | Paso 2: precio, modalidad, horarios y sincronizar con Google Calendar |
+| `/espacios/publicar/revisar/` | Paso 3: revisar y publicar |
+| `/espacios/<id>/publicado/` | Mensaje de espacio publicado |
+| `/espacios/google-calendar/` | Vincular el Google Calendar de la empresa |
+
+### Configurar Google Calendar
+
+1. En Google Cloud crear un proyecto, habilitar **Google Calendar API**, crear una **cuenta de servicio** (sin roles) y descargar su clave en JSON.
+2. Guardar la clave fuera del repositorio y decirle a Django dónde está:
+   ```bash
+   export GOOGLE_CALENDAR_CREDENCIALES="$HOME/.config/reserva-hub/google-calendar.json"
+   ```
+3. En Google Calendar, compartir el calendario con el correo de la cuenta de servicio con el permiso "Ver solo disponibilidad" y copiar el ID del calendario.
+4. En la página, entrar a "Vincular Google Calendar" y pegar el ID.
+
+Si no está configurada la variable, al sincronizar sale "No fue posible sincronizar el calendario" (flujo E1).
+
+### Probarlo en local
+
+Como todavía no está "Iniciar sesión", se puede entrar desde el admin con una empresa marcada como staff. Para crear una de prueba:
+
+```bash
+python manage.py shell -c "
+from cuentas.models import Usuario, Empresa
+u, _ = Usuario.objects.get_or_create(correo='empresa.prueba@ejemplo.com', defaults=dict(nombre='Clínica Ejemplo', es_empresa=True, is_active=True, is_staff=True))
+u.set_password('Reserva2026-Hub'); u.save()
+Empresa.objects.get_or_create(usuario=u, defaults=dict(rfc='CEJ010203AB1'))
+"
+```
+
+Después entrar a <http://127.0.0.1:8000/admin/login/?next=/espacios/>.
+
+### Pruebas
+
+```bash
+python manage.py test espacios
+```
+
+## Editar espacio
+
+Solo la Empresa dueña del espacio puede editarlo (con sesión iniciada). Desde **Mis espacios** (`/espacios/`) cada espacio publicado tiene el botón **Editar**. Rutas de la app `espacios`:
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/<id>/editar/` | Carga los datos guardados del espacio y abre el paso 1 |
+| `/espacios/<id>/editar/informacion/` | Paso 1: información general, dimensiones y fotos |
+| `/espacios/<id>/editar/precio-y-horarios/` | Paso 2: precio, modalidad, horarios y Google Calendar |
+| `/espacios/<id>/editar/revisar/` | Paso 3: revisar y guardar cambios |
+| `/espacios/<id>/editar/cancelar/` | Descarta los cambios (el espacio no se modifica) |
+| `/espacios/<id>/actualizado/` | Mensaje de cambios guardados |
+
+- Nada se guarda en la base de datos hasta presionar **Guardar cambios**.
+- Si no cambian el precio ni los horarios, se puede continuar sin volver a sincronizar Google Calendar; si cambian, hay que sincronizar de nuevo.
+- No se puede bajar la capacidad ni quitar horarios si eso deja fuera a una **reservación vigente** (pendiente o confirmada que aún no termina).
+
+Esta versión agrega la migración `espacios.0002` (campo `dimensiones_m2` y modelo `Reservacion`), así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Iniciar sesión con una empresa y publicar un espacio (ver «Publicar espacio»).
+2. Como todavía no existe «Reservar espacio», para probar las reservaciones crear una desde <http://127.0.0.1:8000/admin/espacios/reservacion/add/> (con un usuario staff) en un día y hora que estén dentro de los horarios del espacio.
+3. Entrar a <http://127.0.0.1:8000/espacios/> → **Editar** e intentar bajar la capacidad por debajo de esa reservación o quitar su horario.
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_reservacion espacios.tests.test_editar_espacio_servicio espacios.tests.test_editar_espacio_vistas
+```
