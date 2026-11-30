@@ -54,8 +54,9 @@ Abre <http://127.0.0.1:8000/> en el navegador. Para detener el servidor, presion
 ## Integrantes Equipo ScorpIO
 
 - Belén — Responsable y Colaboración: http://127.0.0.1:8000/belen/
-
 - Emiliano — Responsable: http://127.0.0.1:8000/tunombre/
+- Eduardo — Responsable de calidad: http://127.0.0.1:8000/eduardo/
+- Ulises — Técnico
 
 ## Registro de usuarios (caso de uso 1)
 
@@ -114,7 +115,7 @@ No subas credenciales al repositorio.
 - Si la cuenta aún está pendiente de verificación, no se crea la sesión y se ofrece «Reenviar correo».
 - Tras iniciar sesión se lleva a `/cuentas/inicio/` (o a la página que se pidió, si es del mismo sitio).
 - La sesión usa el sistema de sesiones de Django (cookie de sesión; duración por defecto de 2 semanas).
-- **Cerrar sesión aún no está implementado** (es otro caso de uso). Mientras tanto, para salir borra la cookie de sesión del navegador o usa una ventana privada.
+- Para salir se usa **Cerrar sesión** (caso de uso 3): el botón está en la pantalla de inicio, pide confirmar y regresa a `/cuentas/iniciar-sesion/`.
 
 Probarlo: registra una cuenta, abre el enlace del correo que imprime la terminal y luego inicia sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/>.
 
@@ -147,18 +148,24 @@ Si no está configurada la variable, al sincronizar sale "No fue posible sincron
 
 ### Probarlo en local
 
-Como todavía no está "Iniciar sesión", se puede entrar desde el admin con una empresa marcada como staff. Para crear una de prueba:
+1. Crear una empresa de prueba (solo la primera vez):
 
-```bash
-python manage.py shell -c "
-from cuentas.models import Usuario, Empresa
-u, _ = Usuario.objects.get_or_create(correo='empresa.prueba@ejemplo.com', defaults=dict(nombre='Clínica Ejemplo', es_empresa=True, is_active=True, is_staff=True))
-u.set_password('Reserva2026-Hub'); u.save()
-Empresa.objects.get_or_create(usuario=u, defaults=dict(rfc='CEJ010203AB1'))
-"
-```
+   ```bash
+   python manage.py shell -c "
+   from cuentas.models import Usuario, Empresa
+   u, _ = Usuario.objects.get_or_create(correo='empresa.prueba@ejemplo.com', defaults=dict(nombre='Clínica Ejemplo', es_empresa=True, is_active=True))
+   u.set_password('Reserva2026-Hub'); u.save()
+   Empresa.objects.get_or_create(usuario=u, defaults=dict(rfc='CEJ010203AB1'))
+   "
+   ```
 
-Después entrar a <http://127.0.0.1:8000/admin/login/?next=/espacios/>.
+2. Iniciar sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/> con `empresa.prueba@ejemplo.com` y `Reserva2026-Hub`.
+3. Entrar a <http://127.0.0.1:8000/espacios/> y dar clic en "+ Publicar espacio".
+
+Algunos detalles de las pantallas:
+
+- Las fotos se ven en miniatura desde que se eligen y cada una tiene su "×" para quitarla. Cuando ya se subieron, se puede dar clic en una para cambiarla sin perder lo que ya se escribió.
+- En el paso 2 el primer horario que aparece es el día de la siguiente fecha libre (de 9:00 a 18:00) en el Google Calendar de la empresa. "+ Añadir horario" pone el día que sigue al de la última fila.
 
 ### Pruebas
 
