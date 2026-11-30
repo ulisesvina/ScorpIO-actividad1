@@ -129,3 +129,28 @@ class HorarioSugeridoEnPantallaTests(TestCase):
             respuesta = self.client.get(reverse('espacios:precio_y_horarios'))
         buscar.assert_not_called()
         self.assertEqual(respuesta.context['horarios_form'].forms[0].initial['dia'], 'viernes')
+
+
+class AgregarHorarioTests(TestCase):
+    def setUp(self):
+        self.empresa = crear_empresa()
+        self.client.force_login(self.empresa.usuario)
+        sesion = self.client.session
+        sesion[SESION_BORRADOR] = {'datos_generales': {**PASO_1, 'capacidad': 10}, 'fotografias': []}
+        sesion.save()
+
+    def agregar(self, ultimo_dia):
+        datos = {
+            'precio': '200', 'periodo': 'dia', 'accion': 'agregar_horario',
+            'form-TOTAL_FORMS': '1', 'form-INITIAL_FORMS': '1',
+            'form-0-dia': ultimo_dia, 'form-0-hora_inicio': '09:00', 'form-0-hora_fin': '18:00',
+            'form-0-disponible': 'on',
+        }
+        respuesta = self.client.post(reverse('espacios:precio_y_horarios'), datos)
+        return respuesta.context['horarios_form'].forms[1]['dia'].value()
+
+    def test_la_fila_nueva_es_el_dia_siguiente(self):
+        self.assertEqual(self.agregar('lunes'), 'martes')
+
+    def test_despues_del_domingo_sigue_el_lunes(self):
+        self.assertEqual(self.agregar('domingo'), 'lunes')

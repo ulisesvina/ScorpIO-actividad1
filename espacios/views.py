@@ -224,8 +224,13 @@ def _agregar_fila(datos):
     total = int(datos.get('form-TOTAL_FORMS', 0))
     datos['form-TOTAL_FORMS'] = str(total + 1)
     datos['form-INITIAL_FORMS'] = str(total + 1)
+    # la fila nueva es para el día que sigue al de la última fila (lunes -> martes...)
+    # así no sale repetida y no marca error de "horarios repetidos"
+    dias = [clave for clave, _ in HorarioDisponible.DIAS]
+    ultimo_dia = datos.get('form-%d-dia' % (total - 1), '')
+    dia_nuevo = dias[(dias.index(ultimo_dia) + 1) % len(dias)] if ultimo_dia in dias else 'lunes'
     datos.update({
-        'form-%d-dia' % total: 'lunes',
+        'form-%d-dia' % total: dia_nuevo,
         'form-%d-hora_inicio' % total: '09:00',
         'form-%d-hora_fin' % total: '18:00',
         'form-%d-disponible' % total: 'on',
