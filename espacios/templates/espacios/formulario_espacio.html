@@ -56,7 +56,59 @@
           </script>
         {% endif %}
       {% endif %}
-      <div class="zona-fotos">{{ form.fotografias }}<p class="ayuda">JPEG o PNG. Puede seleccionar varias imágenes.</p></div>
+      <div class="zona-fotos">
+        {% if permite_cambiar %}<div class="fotos" id="vista-previa"></div>{% endif %}
+        {{ form.fotografias }}
+        <p class="ayuda">JPEG o PNG. Puede elegir varias imágenes (una por una o con Ctrl + clic)</p>
+      </div>
+      {% if permite_cambiar %}
+        <script>
+          // vista previa de las fotos elegidas antes de pulsar "Siguiente".
+          // cada vez que se eligen fotos se suman a las que ya estaban y cada una
+          // tiene su "x" para quitarla sin recargar la página.
+          (function () {
+            var entrada = document.getElementById('{{ form.fotografias.id_for_label }}');
+            var vista = document.getElementById('vista-previa');
+            var elegidas = new DataTransfer();
+
+            function dibujar() {
+              vista.innerHTML = '';
+              Array.from(elegidas.files).forEach(function (archivo, posicion) {
+                var figura = document.createElement('figure');
+                var imagen = document.createElement('img');
+                imagen.src = URL.createObjectURL(archivo);
+                imagen.alt = archivo.name;
+
+                var quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.className = 'quitar';
+                quitar.title = 'Quitar ' + archivo.name;
+                quitar.textContent = '×';
+                quitar.addEventListener('click', function () {
+                  var restantes = new DataTransfer();
+                  Array.from(elegidas.files).forEach(function (otro, i) {
+                    if (i !== posicion) { restantes.items.add(otro); }
+                  });
+                  elegidas = restantes;
+                  entrada.files = elegidas.files;
+                  dibujar();
+                });
+
+                var pie = document.createElement('figcaption');
+                pie.textContent = 'Sin guardar';
+                figura.append(imagen, quitar, pie);
+                vista.appendChild(figura);
+              });
+            }
+
+            entrada.addEventListener('change', function () {
+              Array.from(entrada.files).forEach(function (archivo) { elegidas.items.add(archivo); });
+              entrada.files = elegidas.files;
+              dibujar();
+            });
+          })();
+        </script>
+      {% endif %}
       {% for error in form.fotografias.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
     </div>
 
