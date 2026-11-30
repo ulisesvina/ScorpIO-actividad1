@@ -29,6 +29,12 @@ NUMERO_DE_DIA = {
     'lunes': 0, 'martes': 1, 'miercoles': 2, 'jueves': 3,
     'viernes': 4, 'sabado': 5, 'domingo': 6,
 }
+# lo mismo pero al revés: de número de día a nombre (0 -> 'lunes')
+NOMBRE_DE_DIA = {numero: nombre for nombre, numero in NUMERO_DE_DIA.items()}
+
+# horario que se propone por defecto en el paso 2
+HORA_INICIO_SUGERIDA = time(9, 0)
+HORA_FIN_SUGERIDA = time(18, 0)
 
 
 class CalendarioNoDisponible(Exception):
@@ -138,3 +144,34 @@ def revisar_horarios(id_calendario, horarios, ahora=None):
                 en_conflicto.append(horario)
                 break
     return en_conflicto
+
+
+def primer_dia_libre(id_calendario, ahora=None):
+    """Busca la siguiente fecha (desde mañana) que no tenga eventos de 9:00 a 18:00
+
+    Sirve para proponer el primer horario en el paso 2 y Si la empresa no tiene
+    calendario o Google no responde, se regresa la fecha de mañana y ya
+    """
+    ahora = timezone.localtime(ahora or timezone.now())
+    manana = ahora.date() + timedelta(days=1)
+    desde = max(manana, PRIMER_DIA)
+    if not id_calendario or desde > ULTIMO_DIA:
+        return manana
+
+    zona = timezone.get_current_timezone()
+    inicio = timezone.make_aware(datetime.combine(desde, time.min), zona)
+    fin = timezone.make_aware(datetime.combine(ULTIMO_DIA + timedelta(days=1), time.min), zona)
+    try:
+        ocupados = consultar_eventos(id_calendario, inicio, fin)
+    except (CalendarioNoDisponible, CalendarioSinAcceso):
+        return desde
+
+    dia = desde
+    while dia <= ULTIMO_DIA:
+        abre = timezone.make_aware(datetime.combine(dia, HORA_INICIO_SUGERIDA), zona)
+        cierra = timezone.make_aware(datetime.combine(dia, HORA_FIN_SUGERIDA), zona)
+        choca = any(abre < fin_evento and inicio_evento < cierra for inicio_evento, fin_evento in ocupados)
+        if not choca:
+            return dia
+        dia += timedelta(days=1)
+    return desde  # todo está ocupado, se propone el primer día y al sincronizar se avisa

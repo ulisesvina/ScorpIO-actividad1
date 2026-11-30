@@ -27,6 +27,11 @@ main.ancho { max-width: 760px; }
 .fotos figure { position: relative; margin: 0; }
 .fotos img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; display: block; }
 .fotos .quitar { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #374151; color: #fff; cursor: pointer; line-height: 1; }
+.fotos:empty { display: none; }
+.fotos .cambiar-foto { display: block; cursor: pointer; }
+.fotos .cambiar-foto:hover img { opacity: .75; outline: 2px solid var(--color-primario); }
+.fotos .input-cambiar { display: none; }
+.fotos figcaption { font-size: .75rem; color: var(--color-suave); text-align: center; margin-top: 2px; }
 
 table.horarios { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: .95rem; }
 table.horarios th { text-align: left; color: var(--color-suave); font-weight: 400; border-bottom: 1px solid var(--color-borde); padding: 6px 4px; }
