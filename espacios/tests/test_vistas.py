@@ -5,6 +5,7 @@ Google Calendar se simula: ninguna prueba se conecta a Internet.
 import io
 import shutil
 import tempfile
+from datetime import date
 from decimal import Decimal
 from unittest import mock
 
@@ -84,6 +85,10 @@ class PublicarEspacioVistasTests(TestCase):
     def setUp(self):
         self.empresa = crear_empresa()
         self.client.force_login(self.empresa.usuario)
+        # el horario sugerido no debe consultar Google Calendar en las pruebas
+        sugerencia = mock.patch.object(google_calendar, 'primer_dia_libre', return_value=date(2026, 12, 1))
+        sugerencia.start()
+        self.addCleanup(sugerencia.stop)
 
     # --- utilidades ---
 

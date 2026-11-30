@@ -29,11 +29,32 @@
         <div class="fotos">
           {% for foto in fotografias %}
             <figure>
-              <img src="{{ foto.url }}" alt="{{ foto.nombre_archivo }}">
+              {% if permite_cambiar %}
+                <label class="cambiar-foto" title="Clic para cambiar esta foto">
+                  <img src="{{ foto.url }}" alt="{{ foto.nombre_archivo }}">
+                  <input type="file" name="cambiar_fotografia_{{ forloop.counter0 }}" accept="image/jpeg,image/png" class="input-cambiar">
+                </label>
+              {% else %}
+                <img src="{{ foto.url }}" alt="{{ foto.nombre_archivo }}">
+              {% endif %}
               <button type="submit" name="quitar_fotografia" value="{{ forloop.counter0 }}" class="quitar" title="Quitar {{ foto.nombre_archivo }}">×</button>
+              {% if permite_cambiar %}<figcaption>Clic para cambiar</figcaption>{% endif %}
             </figure>
           {% endfor %}
         </div>
+        {% if permite_cambiar %}
+          <script>
+            // cuando se elige la foto nueva se manda el formulario para guardarla
+            // (lo que ya estaba escrito en los otros campos se conserva)
+            document.querySelectorAll('.input-cambiar').forEach(function (input) {
+              input.addEventListener('change', function () {
+                if (input.files.length > 0) {
+                  input.form.submit();
+                }
+              });
+            });
+          </script>
+        {% endif %}
       {% endif %}
       <div class="zona-fotos">{{ form.fotografias }}<p class="ayuda">JPEG o PNG. Puede seleccionar varias imágenes.</p></div>
       {% for error in form.fotografias.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}

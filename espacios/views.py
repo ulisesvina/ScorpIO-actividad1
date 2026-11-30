@@ -23,9 +23,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from espacios.forms import (
-    ConjuntoHorarios, FormularioEspacio, FormularioPrecioYHorarios, FormularioVincularCalendario,
+    CampoFotografias, ConjuntoHorarios, FormularioEspacio, FormularioPrecioYHorarios,
+    FormularioVincularCalendario,
 )
-from espacios.models import Espacio, HorarioDisponible, Tarifa
+from espacios.models import Espacio, Fotografia, HorarioDisponible, Tarifa
 from espacios.servicios import almacen_imagenes, google_calendar
 from espacios.servicios import publicar_espacio as servicio
 
@@ -106,6 +107,26 @@ def _foto_para_mostrar(foto):
     return {**foto, 'url': almacen_imagenes.default_storage.url(foto['ruta'])}
 
 
+def _foto_a_cambiar(archivos):
+    """Si se mandó una foto para reemplazar otra, regresa (posición, archivo)."""
+    for nombre, archivo in archivos.items():
+        if nombre.startswith('cambiar_fotografia_'):
+            return int(nombre.replace('cambiar_fotografia_', '')), archivo
+    return None
+
+
+def _horario_sugerido(empresa):
+    """Primer horario que se propone: el día de la siguiente fecha libre en Google Calendar."""
+    fecha = google_calendar.primer_dia_libre(empresa.id_calendario)
+    return {
+        'dia': google_calendar.NOMBRE_DE_DIA[fecha.weekday()],
+        'hora_inicio': google_calendar.HORA_INICIO_SUGERIDA.strftime('%H:%M'),
+        'hora_fin': google_calendar.HORA_FIN_SUGERIDA.strftime('%H:%M'),
+        'activo': True,
+        'ocupado': False,
+    }
+
+
 # --- Pantallas --------------------------------------------------------------
 
 @require_GET
@@ -133,6 +154,24 @@ def formulario_espacio(request):
             borrador['fotografias'] = fotos
             _guardar_borrador(request, borrador)
         form = FormularioEspacio(initial=request.POST.dict(), fotografias_previas=len(fotos))
+    elif request.method == 'POST' and _foto_a_cambiar(request.FILES):
+        # se eligió una imagen nueva para reemplazar una que ya estaba subida
+        indice, archivo = _foto_a_cambiar(request.FILES)
+        formato = CampoFotografias._formato(archivo)
+        if formato not in Fotografia.FORMATOS_PERMITIDOS:
+            error_general = servicio.MENSAJES['formato_fotografias']
+        elif 0 <= indice < len(fotos):
+            try:
+                nueva = almacen_imagenes.guardar_temporal(archivo, formato)
+            except almacen_imagenes.ErrorAlmacenamiento:
+                error_general = MENSAJE_FALLA_IMAGENES  # E3
+            else:
+                almacen_imagenes.descartar_temporales([fotos[indice]])
+                fotos[indice] = nueva
+                borrador['fotografias'] = fotos
+                _guardar_borrador(request, borrador)
+        # se vuelve a mostrar el formulario con lo que ya estaba escrito
+        form = FormularioEspacio(initial=request.POST.dict(), fotografias_previas=len(fotos))
     elif request.method == 'POST':
         form = FormularioEspacio(request.POST, request.FILES, fotografias_previas=len(fotos))
         valido = form.is_valid()
@@ -158,15 +197,19 @@ def formulario_espacio(request):
         'form': form,
         'fotografias': [_foto_para_mostrar(f) for f in fotos],
         'error_general': error_general,
+        'permite_cambiar': True,
     })
 
 
-def _formularios_paso_2(borrador, datos=None):
-    """FormularioPrecioYHorarios y ConjuntoHorarios, con lo guardado en el borrador."""
+def _formularios_paso_2(borrador, datos=None, fila_inicial=None):
+    """FormularioPrecioYHorarios y ConjuntoHorarios, con lo guardado en el borrador.
+
+    `fila_inicial` es el horario que se propone cuando todavía no hay ninguno.
+    """
     if datos is not None:
         return FormularioPrecioYHorarios(datos), ConjuntoHorarios(datos)
     horarios = borrador.get('horarios') or [
-        {'dia': 'lunes', 'hora_inicio': '09:00', 'hora_fin': '18:00', 'activo': True, 'ocupado': False},
+        fila_inicial or {'dia': 'lunes', 'hora_inicio': '09:00', 'hora_fin': '18:00', 'activo': True, 'ocupado': False},
     ]
     iniciales = [
         {'dia': h['dia'], 'hora_inicio': h['hora_inicio'], 'hora_fin': h['hora_fin'], 'disponible': h['activo']}
@@ -209,7 +252,8 @@ def precio_y_horarios(request):
         return redirect('espacios:formulario_espacio')
 
     if request.method == 'GET':
-        form, horarios_form = _formularios_paso_2(borrador)
+        sugerido = None if borrador.get('horarios') else _horario_sugerido(empresa)
+        form, horarios_form = _formularios_paso_2(borrador, fila_inicial=sugerido)
     elif accion == 'agregar_horario':
         form, horarios_form = _formularios_paso_2(borrador, _agregar_fila(request.POST))
         borrador['calendario_sincronizado'] = False
