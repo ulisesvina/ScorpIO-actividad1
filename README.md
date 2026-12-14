@@ -203,3 +203,34 @@ Esta versión agrega la migración `espacios.0002` (campo `dimensiones_m2` y mod
 ```bash
 python manage.py test espacios.tests.test_reservacion espacios.tests.test_editar_espacio_servicio espacios.tests.test_editar_espacio_vistas
 ```
+
+## Eliminar espacio
+
+Pueden eliminar espacios la Empresa (solo los suyos) y el Administrador (cualquiera). Quedamos en que el Administrador es un usuario con `is_staff`, por ejemplo el superusuario. El espacio no se borra: queda **inactivo** y ya no sale en Mis espacios ni en Buscar espacios.
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/` | Mis espacios, cada espacio tiene el botón **Eliminar** |
+| `/espacios/<id>/eliminar/` | Revisa el espacio y muestra el pop-up para confirmar |
+| `/espacios/<id>/eliminar/confirmar/` | Deja el espacio inactivo |
+| `/espacios/plataforma/` | Espacios de la plataforma (solo el Administrador) |
+
+- No se puede eliminar un espacio que tiene reservaciones pendientes o confirmadas que todavía no pasan.
+- Esta versión agrega la migración `espacios.0003`, así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Como Empresa: iniciar sesión con `empresa.prueba@ejemplo.com`, entrar a <http://127.0.0.1:8000/espacios/> → **Eliminar** → **Confirmar eliminación**.
+2. Como Administrador: crear un superusuario con `python manage.py createsuperuser`, iniciar sesión y entrar a <http://127.0.0.1:8000/espacios/plataforma/>.
+3. Para ver que no deja eliminar con reservaciones, crear una desde <http://127.0.0.1:8000/admin/espacios/reservacion/add/> con fecha futura y estado Confirmada.
+4. Para volver a publicar los espacios eliminados:
+
+   ```bash
+   python manage.py shell -c "from espacios.models import Espacio; print(Espacio.objects.filter(estado='inactivo').update(estado='publicado'))"
+   ```
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_eliminar_espacio_modelo espacios.tests.test_eliminar_espacio_servicio espacios.tests.test_eliminar_espacio_vistas
+```
