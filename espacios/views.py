@@ -134,7 +134,8 @@ def _horario_sugerido(empresa):
 def mis_espacios(request):
     """MisEspaciosIH: espacios de la Empresa y opción «Publicar espacio»."""
     espacios = (
-        request.empresa.espacios.select_related('tarifa').prefetch_related('fotografias').order_by('-id')
+        request.empresa.espacios.filter(estado=Espacio.PUBLICADO)  # Eliminar espacio
+        .select_related('tarifa').prefetch_related('fotografias').order_by('-id')
     )
     return render(request, 'espacios/mis_espacios.html', {'espacios': espacios})
 

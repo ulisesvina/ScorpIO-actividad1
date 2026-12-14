@@ -19,8 +19,10 @@ class Espacio(models.Model):
     """Espacio que una Empresa registra y publica en Reserva-Hub"""
 
     PUBLICADO = 'publicado'
+    INACTIVO = 'inactivo'  # agregado por Eliminar espacio
     ESTADOS = [
         (PUBLICADO, 'Publicado'),
+        (INACTIVO, 'Inactivo'),
     ]
 
     empresa = models.ForeignKey(
@@ -61,6 +63,12 @@ class Espacio(models.Model):
     def publicar(self):
         """marca el espacio como publicado para que los clientes puedan verlo"""
         self.estado = self.PUBLICADO
+
+    # --- Eliminar espacio ---
+
+    def desactivar(self):
+        """marca el espacio como inactivo, no lo borra de la base"""
+        self.estado = self.INACTIVO
 
     # --- Editar espacio ---
 

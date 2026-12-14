@@ -1,0 +1,25 @@
+{% extends "espacios/base.html" %}
+{% block titulo %}Espacios de la plataforma{% endblock %}
+{% block contenido %}
+  <div class="encabezado">
+    <h1>Espacios de la plataforma</h1>
+  </div>
+
+  {% for espacio in espacios %}
+    <div class="espacio">
+      {% with foto=espacio.fotografias.all.0 %}
+        {% if foto %}<img class="miniatura" src="{{ foto.archivo.url }}" alt="">{% else %}<div class="miniatura"></div>{% endif %}
+      {% endwith %}
+      <div>
+        <strong>{{ espacio.nombre }}</strong>
+        <div class="detalle">{{ espacio.empresa.usuario.nombre }} · {{ espacio.direccion }} · {{ espacio.capacidad }} personas</div>
+      </div>
+      <a class="boton secundario chico" style="margin-left:auto" href="{% url 'espacios:eliminar_espacio' espacio.pk %}">Eliminar</a>
+    </div>
+  {% empty %}
+    <p class="vacio">No hay espacios publicados.</p>
+  {% endfor %}
+
+  {% url 'espacios:espacios_plataforma' as url_lista %}
+  {% include "espacios/_eliminar_modal.html" %}
+{% endblock %}

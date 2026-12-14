@@ -150,3 +150,33 @@ hecho en Publicar espacio.
 18. La pantalla «Vincular Google Calendar» regresa a Mis espacios aunque se haya entrado desde la edición.
 19. Cuando Reservar espacio cree eventos en Google Calendar, al volver a sincronizar los horarios de una reservación podrían salir como «ocupados» y la edición marcaría la reservación como fuera de horario. Hay que distinguir esos eventos cuando se implemente.
 20. Igual que en Publicar espacio, las fotos temporales de una edición abandonada sin cancelar se quedan en `media/espacios/temporales/`.
+
+---
+
+# Anotaciones — Caso de uso: Eliminar espacio (Belén, iteración 2)
+
+Igual que en Publicar espacio, aquí anoto lo que quedó diferente a los documentos. Me basé en la
+especificación de la segunda iteración y en los diagramas de clases y de secuencia de Eliminar espacio.
+
+## Especificación de requerimientos
+1. Acordamos que el Administrador es un usuario con `is_staff` (el mismo que puede entrar a /admin/), porque en el sistema no había un rol de Administrador. Esto también le puede servir a Eliminar usuario.
+2. Eliminar no borra el espacio: solo le cambia el estado a "inactivo" (migración espacios.0003). Se quedan guardados sus fotos, precio, horarios y reservaciones, como pide la poscondición.
+3. Para A2 cuentan las reservaciones pendientes o confirmadas que todavía no terminan (se usa Reservacion.es_vigente(), que ya existía por Editar espacio). Las canceladas, finalizadas o que ya pasaron no impiden eliminar.
+4. El mensaje de A2 lo tomé completo de la especificación ("...pendientes ([fechas]). Podrás eliminarlo cuando terminen o se cancelen"), porque en el diagrama de secuencia viene recortado. Las fechas salen así: 07/12/2026 10:00–12:00.
+5. Errores en los casos de prueba: en CP4 (A2) el resultado esperado tiene el mensaje de A3, debería ser el de A2. CP5 no tiene resultado esperado (debería ser "El espacio que buscas ya no está disponible"). CP6 dice "Alternativo A4" pero es el excepcional E1.
+6. Mis espacios ahora solo muestra los espacios publicados. Antes mostraba todos porque no existía otro estado.
+7. Cuando un espacio se elimina, Ver espacio y Editar espacio ya no lo dejan abrir. No tuve que cambiar nada de esos casos de uso porque ya revisaban que el espacio estuviera publicado.
+
+## Diseño detallado (diagramas)
+8. EliminarEspacioService está en servicios/eliminar_espacio.py con validar_permiso(), revisar_reservaciones_vigentes() y desactivar_espacio().
+9. eliminarEspacio() y confirmarEliminacion() de EspacioController están en views_eliminacion.py (eliminar_espacio y confirmar_eliminacion). Lo puse en un archivo aparte, como views_edicion.py y views_catalogo.py.
+10. PantallaMisEspaciosIH es mis_espacios.html (se agregó el botón Eliminar). ListaEspaciosPlataformaIH es espacios_plataforma.html (/espacios/plataforma/). ConfirmarEliminacionIH y MensajeIH son pop-ups en _eliminar_modal.html; los mensajes se pasan con los mensajes de Django.
+11. Espacio.desactivar() es nuevo. estaDisponible() y perteneceA() ya existían, los hizo Ulises en Editar espacio.
+12. EspacioRepository, ReservacionRepository y ConexionBD los cubre el ORM, igual que en Publicar espacio. La revisión de reservaciones y el cambio de estado van en una sola transacción, así que si falla la base de datos (E1) el espacio sigue publicado.
+13. En el diagrama validarPermiso() solo revisa perteneceA(empresa). En el código, si el usuario es Administrador esa revisión se salta.
+14. En el diagrama Reservacion tiene fecha, horaInicio y horaFin. En el código (Editar espacio) quedó como inicio y fin, no lo cambié.
+
+## Pendientes y riesgos
+15. El Administrador no tiene un enlace a "Espacios de la plataforma" en Inicio, porque Inicio es de la app cuentas. Por ahora se entra con la dirección /espacios/plataforma/.
+16. Desde /admin/ todavía se puede borrar un espacio de verdad, junto con sus reservaciones. Para eliminar hay que usar la página y no el panel.
+17. Reservar espacio tiene que revisar que el espacio siga publicado (su flujo A8).

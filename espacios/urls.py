@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_catalogo, views_edicion
+from . import views, views_catalogo, views_edicion, views_eliminacion
 
 app_name = 'espacios'
 
@@ -23,4 +23,11 @@ urlpatterns = [
     path('<int:id_espacio>/editar/cancelar/', views_edicion.cancelar_edicion, name='cancelar_edicion'),
     path('<int:id_espacio>/actualizado/', views_edicion.espacio_actualizado, name='espacio_actualizado'),
     path('google-calendar/', views.vincular_calendario, name='vincular_calendario'),
+    # Eliminar espacio
+    path('<int:id_espacio>/eliminar/', views_eliminacion.eliminar_espacio, name='eliminar_espacio'),
+    path(
+        '<int:id_espacio>/eliminar/confirmar/', views_eliminacion.confirmar_eliminacion,
+        name='confirmar_eliminacion',
+    ),
+    path('plataforma/', views_eliminacion.espacios_plataforma, name='espacios_plataforma'),
 ]

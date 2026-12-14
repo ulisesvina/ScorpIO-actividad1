@@ -17,9 +17,13 @@
       </div>
       {% if espacio.esta_disponible %}
         <a class="boton secundario chico editar" href="{% url 'espacios:abrir_edicion' espacio.pk %}">Editar</a>
+        <a class="boton secundario chico" href="{% url 'espacios:eliminar_espacio' espacio.pk %}">Eliminar</a>
       {% endif %}
     </div>
   {% empty %}
     <p class="vacio">Todavía no tienes espacios publicados.</p>
   {% endfor %}
+
+  {% url 'espacios:mis_espacios' as url_lista %}
+  {% include "espacios/_eliminar_modal.html" %}
 {% endblock %}
