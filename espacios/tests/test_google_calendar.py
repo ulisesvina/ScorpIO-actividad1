@@ -2,7 +2,7 @@
 from datetime import datetime, time
 from unittest import mock
 
-from django.test import SimpleTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from espacios.models import HorarioDisponible
@@ -33,7 +33,7 @@ def horario(dia, inicio=9, fin=18, disponible=True):
 
 
 @override_settings(GOOGLE_CALENDAR_CREDENCIALES='/ruta/llave.json')
-class RevisarHorariosTests(SimpleTestCase):
+class RevisarHorariosTests(TestCase):
     def revisar(self, horarios, respuesta=None, error=None):
         with mock.patch.object(calendario, '_cliente', return_value=cliente_con(respuesta, error)):
             return calendario.revisar_horarios(ID_CALENDARIO, horarios, ahora=AHORA)
@@ -85,7 +85,7 @@ class RevisarHorariosTests(SimpleTestCase):
             calendario.revisar_horarios(ID_CALENDARIO, [horario('lunes')], ahora=AHORA)
 
 
-class RangoDeConsultaTests(SimpleTestCase):
+class RangoDeConsultaTests(TestCase):
     def test_empieza_hoy_y_termina_el_31_de_diciembre(self):
         inicio, fin = calendario.rango_de_consulta(AHORA)
         self.assertEqual(timezone.localtime(inicio).date().isoformat(), '2026-11-18')

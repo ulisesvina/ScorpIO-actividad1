@@ -16,9 +16,14 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from espacios.models import Reservacion
+
 logger = logging.getLogger(__name__)
 
-ALCANCES = ['https://www.googleapis.com/auth/calendar.readonly']
+ALCANCES = [
+    'https://www.googleapis.com/auth/calendar.readonly',
+    'https://www.googleapis.com/auth/calendar.events',  # Reservar espacio crea eventos
+]
 SEGUNDOS_DE_ESPERA = 10
 
 # Fechas en que se pueden reservar los espacios (acordado por nosotros)
@@ -134,6 +139,7 @@ def revisar_horarios(id_calendario, horarios, ahora=None):
     if inicio >= fin:
         return []
     ocupados = consultar_eventos(id_calendario, inicio, fin)
+    ocupados = quitar_reservaciones(id_calendario, ocupados)  # Reservar espacio
     en_conflicto = []
     for horario in horarios:
         if not horario.disponible:
@@ -175,3 +181,65 @@ def primer_dia_libre(id_calendario, ahora=None):
             return dia
         dia += timedelta(days=1)
     return desde  # todo está ocupado, se propone el primer día y al sincronizar se avisa
+
+
+# --- Reservar espacio ---
+
+def _cubierto(desde, hasta, intervalos):
+    """True si de desde a hasta todo esta cubierto por los intervalos"""
+    punto = desde
+    for inicio, fin in sorted(intervalos):
+        if inicio <= punto < fin:
+            punto = fin
+    return punto >= hasta
+
+
+def quitar_reservaciones(id_calendario, ocupados):
+    """quita los ocupados que son solo reservaciones hechas en Reserva-Hub
+
+    Esas reservaciones ya se revisan en la base de datos, y si no se quitan
+    el espacio se veria ocupado en Google Calendar por sus propias reservaciones
+    """
+    if not ocupados:
+        return ocupados
+    reservaciones = Reservacion.objects.filter(
+        espacio__empresa__id_calendario=id_calendario,
+        estado__in=Reservacion.ESTADOS_VIGENTES,
+    ).exclude(id_evento='')
+    propias = [(r.inicio, r.fin) for r in reservaciones]
+    return [(desde, hasta) for desde, hasta in ocupados if not _cubierto(desde, hasta, propias)]
+
+
+def verificar_disponibilidad(id_calendario, inicio, fin):
+    """verificarDisponibilidad(): True si no hay nada agendado de inicio a fin (A5)
+
+    Si Google no responde lanza CalendarioNoDisponible (E2)
+    """
+    ocupados = consultar_eventos(id_calendario, inicio, fin)
+    return len(quitar_reservaciones(id_calendario, ocupados)) == 0
+
+
+def crear_evento(id_calendario, reservacion):
+    """crearEvento(): agenda la reservacion en el calendario de la empresa
+
+    Regresa el id del evento. Si Google no responde o no deja crear el evento
+    (porque el calendario no se compartio con permiso para hacer cambios)
+    lanza CalendarioNoDisponible (E2)
+    """
+    if not settings.GOOGLE_CALENDAR_CREDENCIALES:
+        logger.error('GOOGLE_CALENDAR_CREDENCIALES no está definida')
+        raise CalendarioNoDisponible()
+    evento = {
+        'summary': 'Reserva-Hub: %s' % reservacion.espacio.nombre,
+        'description': 'Reservación de %s para %d personas' % (
+            reservacion.cliente.nombre, reservacion.cantidad_personas,
+        ),
+        'start': {'dateTime': reservacion.inicio.isoformat(), 'timeZone': settings.TIME_ZONE},
+        'end': {'dateTime': reservacion.fin.isoformat(), 'timeZone': settings.TIME_ZONE},
+    }
+    try:
+        creado = _cliente().events().insert(calendarId=id_calendario, body=evento).execute()
+    except Exception as error:  # red, tiempo de espera, sin permiso...
+        logger.exception('No se pudo crear el evento en Google Calendar')
+        raise CalendarioNoDisponible() from error
+    return creado.get('id', '')

@@ -45,6 +45,10 @@
   <p>{{ politicas }}</p>
 
   <div class="acciones">
-    <button type="button" class="boton" disabled title="Se habilitará con el caso de uso Reservar espacio">Reservar espacio</button>
+    {% if user.es_empresa %}
+      <button type="button" class="boton" disabled title="Solo los clientes pueden reservar">Reservar espacio</button>
+    {% else %}
+      <a class="boton" href="{% url 'espacios:reservar_espacio' espacio.pk %}">Reservar espacio</a>
+    {% endif %}
   </div>
 {% endblock %}
