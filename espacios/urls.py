@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_catalogo, views_edicion, views_eliminacion
+from . import views, views_catalogo, views_edicion, views_eliminacion, views_reservacion
 
 app_name = 'espacios'
 
@@ -30,4 +30,15 @@ urlpatterns = [
         name='confirmar_eliminacion',
     ),
     path('plataforma/', views_eliminacion.espacios_plataforma, name='espacios_plataforma'),
+    # Reservar espacio
+    path('<int:id_espacio>/reservar/', views_reservacion.reservar_espacio, name='reservar_espacio'),
+    path('<int:id_espacio>/reservar/revisar/', views_reservacion.revisar_y_pagar, name='revisar_y_pagar'),
+    path(
+        '<int:id_espacio>/reservar/cancelar/', views_reservacion.descartar_reservacion,
+        name='descartar_reservacion',
+    ),
+    path(
+        'reservaciones/<int:id_reservacion>/', views_reservacion.reservacion_confirmada,
+        name='reservacion_confirmada',
+    ),
 ]

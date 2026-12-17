@@ -1,0 +1,34 @@
+{% extends "espacios/base.html" %}
+{% comment %}RevisarYPagarIH (Reservar espacio, pasos 5 y 6){% endcomment %}
+{% block titulo %}Revisar y pagar{% endblock %}
+{% block contenido %}
+  <h1>Revisar y pagar</h1>
+  <p class="detalle">Revisa los datos de tu reservación antes de pagar.</p>
+
+  <div class="resumen">
+    <dl>
+      <dt>Espacio</dt><dd>{{ espacio.nombre }}</dd>
+      <dt>Ubicación</dt><dd>{{ espacio.direccion }}</dd>
+      <dt>Fecha</dt><dd>{{ inicio|date:"d/m/Y" }}</dd>
+      <dt>Horario</dt><dd>{{ inicio|time:"H:i" }}–{{ fin|time:"H:i" }}</dd>
+      <dt>Personas</dt><dd>{{ cantidad_personas }}</dd>
+      <dt>Precio</dt><dd>{{ espacio.tarifa }}</dd>
+      <dt>Total</dt><dd><strong>${{ total }} MXN</strong></dd>
+    </dl>
+  </div>
+  <p class="ayuda">El pago es simulado, no se hace ningún cobro real.</p>
+
+  <div class="acciones">
+    <form method="post" action="{% url 'espacios:descartar_reservacion' espacio.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="boton secundario">Cancelar</button>
+    </form>
+    <form method="get" action="{% url 'espacios:reservar_espacio' espacio.pk %}">
+      <button type="submit" class="boton secundario">Modificar</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="boton">Pagar y reservar</button>
+    </form>
+  </div>
+{% endblock %}
