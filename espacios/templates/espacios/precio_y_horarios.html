@@ -20,6 +20,7 @@
     </div>
 
     {% if aviso and aviso_tipo == 'pendiente' and sincronizado %}<div class="aviso provisional">{{ aviso }}</div>{% endif %}
+    {% if aviso and aviso_tipo == 'info' %}<div class="aviso info">{{ aviso }}</div>{% endif %}
     {% if aviso and aviso_tipo == 'error' %}<div class="aviso error" role="alert">{{ aviso }}</div>{% endif %}
 
     <label class="titulo-campo">Horarios<span class="obligatorio">*</span></label>
