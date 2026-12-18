@@ -107,7 +107,8 @@ class FormularioPrecioYHorarios(forms.Form):
 
 
 class FormularioHorario(forms.Form):
-    dia = forms.ChoiceField(label='Día', choices=HorarioDisponible.DIAS)
+    # la opción vacía es para cuando no se pudo proponer un horario (Verificar siguiente fecha disponible)
+    dia = forms.ChoiceField(label='Día', choices=[('', 'Escoge un día')] + HorarioDisponible.DIAS)
     hora_inicio = forms.TimeField(label='Hora inicial', widget=forms.TimeInput(attrs={'type': 'time'}))
     hora_fin = forms.TimeField(label='Hora final', widget=forms.TimeInput(attrs={'type': 'time'}))
     disponible = forms.BooleanField(label='Disponible', required=False, initial=True)

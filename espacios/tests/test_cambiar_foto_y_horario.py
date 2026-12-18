@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from espacios.servicios import google_calendar
+from espacios.servicios import google_calendar, siguiente_fecha
 from espacios.tests.test_vistas import PASO_1, crear_empresa
 from espacios.views import SESION_BORRADOR
 
@@ -113,7 +113,7 @@ class HorarioSugeridoEnPantallaTests(TestCase):
 
     def test_propone_el_dia_libre_y_no_el_lunes(self):
         # 1 de diciembre de 2026 es martes
-        with mock.patch.object(google_calendar, 'primer_dia_libre', return_value=date(2026, 12, 1)):
+        with mock.patch.object(siguiente_fecha, 'buscar_siguiente_fecha', return_value=date(2026, 12, 1)):
             respuesta = self.client.get(reverse('espacios:precio_y_horarios'))
         fila = respuesta.context['horarios_form'].forms[0]
         self.assertEqual(fila.initial['dia'], 'martes')
@@ -125,15 +125,16 @@ class HorarioSugeridoEnPantallaTests(TestCase):
             {'dia': 'viernes', 'hora_inicio': '10:00', 'hora_fin': '14:00', 'activo': True, 'ocupado': False},
         ]
         sesion.save()
-        with mock.patch.object(google_calendar, 'primer_dia_libre') as buscar:
+        with mock.patch.object(siguiente_fecha, 'buscar_siguiente_fecha') as buscar:
             respuesta = self.client.get(reverse('espacios:precio_y_horarios'))
         buscar.assert_not_called()
         self.assertEqual(respuesta.context['horarios_form'].forms[0].initial['dia'], 'viernes')
 
 
 class AgregarHorarioTests(TestCase):
+    # sin calendario vinculado la fila nueva sigue siendo el día siguiente (como en Editar espacio)
     def setUp(self):
-        self.empresa = crear_empresa()
+        self.empresa = crear_empresa(id_calendario='')
         self.client.force_login(self.empresa.usuario)
         sesion = self.client.session
         sesion[SESION_BORRADOR] = {'datos_generales': {**PASO_1, 'capacidad': 10}, 'fotografias': []}
