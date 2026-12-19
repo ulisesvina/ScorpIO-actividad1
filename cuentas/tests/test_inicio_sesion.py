@@ -14,9 +14,9 @@ URL = reverse('cuentas:iniciar_sesion')
 INICIO = reverse('cuentas:inicio')
 
 
-def crear_activo(correo='ana@ejemplo.com', es_empresa=False, **extra):
+def crear_activo(correo='ana@ejemplo.com', es_empresa=False, nombre='Ana Pérez', **extra):
     usuario = Usuario.objects.create_user(
-        correo, CLAVE, nombre='Ana Pérez', es_empresa=es_empresa,
+        correo, CLAVE, nombre=nombre, es_empresa=es_empresa,
         is_active=True, correo_verificado_en=timezone.now(), **extra,
     )
     if es_empresa:
@@ -76,9 +76,32 @@ class FlujoNormalTests(TestCase):
         self.assertContains(pantalla, 'Administrador')
         self.assertContains(pantalla, '/admin/')
 
-    def test_si_ya_hay_sesion_se_redirige_al_inicio(self):
+    def test_con_sesion_abierta_se_muestra_el_formulario_con_aviso(self):
         self.client.force_login(crear_activo())
-        self.assertRedirects(self.client.get(URL), INICIO)
+        respuesta = self.client.get(URL)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Ya tienes una sesión iniciada')
+        self.assertContains(respuesta, 'ana@ejemplo.com')
+
+    def test_se_puede_cambiar_de_cuenta_sin_cerrar_sesion(self):
+        ana = crear_activo('ana@ejemplo.com')
+        luis = crear_activo('luis@ejemplo.com', nombre='Luis Gómez')
+        self.client.post(URL, credenciales())
+        self.assertEqual(self.client.session[SESSION_KEY], str(ana.pk))
+        clave_anterior = self.client.session.session_key
+
+        respuesta = self.client.post(URL, credenciales(correo='luis@ejemplo.com'))
+
+        self.assertRedirects(respuesta, INICIO)
+        self.assertEqual(self.client.session[SESSION_KEY], str(luis.pk))
+        self.assertNotEqual(self.client.session.session_key, clave_anterior)
+        self.assertContains(self.client.get(INICIO), 'Hola, Luis Gómez')
+
+    def test_un_intento_fallido_no_cierra_la_sesion_actual(self):
+        ana = crear_activo()
+        self.client.post(URL, credenciales())
+        self.client.post(URL, credenciales(correo='nadie@ejemplo.com'))
+        self.assertEqual(self.client.session[SESSION_KEY], str(ana.pk))
 
     def test_flujo_completo_registro_verificacion_e_inicio_de_sesion(self):
         self.client.post(reverse('cuentas:registro'), {

@@ -67,4 +67,4 @@ Especificación de requerimientos, del Diseño detallado o del Plan, para homolo
 
 ## Riesgos y limitaciones
 43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue.
-
+44. **Sesión abierta y pantalla de inicio de sesión:** la precondición dice «no tiene sesión abierta». Mientras no exista Cerrar sesión, la pantalla sigue accesible con un aviso y entrar con otra cuenta reemplaza la sesión anterior (Django renueva la sesión y descarta la anterior). Al implementar Cerrar sesión, decidir si se vuelve a redirigir al inicio a quien ya tiene sesión.
