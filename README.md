@@ -119,3 +119,17 @@ No subas credenciales al repositorio.
 Probarlo: registra una cuenta, abre el enlace del correo que imprime la terminal y luego inicia sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/>.
 
 Pruebas del caso de uso: `python manage.py test cuentas.tests.test_inicio_sesion`
+
+## Eliminar usuario (caso de uso 3)
+
+Es una **baja lógica**: la cuenta se desactiva pero no se borra, y su correo queda reservado.
+
+- **Usuario (Cliente o Empresa):** desde su pantalla de inicio, «Eliminar mi cuenta» (`/cuentas/eliminar-cuenta/`). Pide la contraseña para confirmar, cierra la sesión y muestra «Tu cuenta fue eliminada».
+- **Administrador:** en `/admin/` → Usuarios, selecciona cuentas y usa la acción «Dar de baja a los usuarios seleccionados». El panel no permite borrar usuarios.
+- **Reactivar una cuenta:** en `/admin/` abre el usuario y marca «activa».
+- Las cuentas de administrador no se eliminan desde la pantalla de usuario.
+
+Definición completa del caso de uso, para la Especificación: `ESPECIFICACION_ELIMINAR_USUARIO.md`.
+
+Pruebas: `python manage.py test cuentas.tests.test_eliminar_usuario`
+

@@ -65,6 +65,8 @@ def activar_cuenta(token):
             return INVALIDO, None
 
         usuario = enlace.usuario
+        if enlace.usado_en is None and usuario.correo_verificado_en is not None:
+            return INVALIDO, None  # cuenta ya verificada (p. ej. dada de baja): no se reactiva
         if enlace.usado_en is not None:
             return USADO, usuario
         ahora = timezone.now()

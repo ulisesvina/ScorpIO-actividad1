@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from cuentas.forms import FormularioRegistro, FormularioReenvio
+from cuentas.forms import MENSAJE_CORREO_DADO_DE_BAJA, FormularioRegistro, FormularioReenvio
 from cuentas.servicios import registro as servicio_registro
 from cuentas.servicios import verificacion
 
@@ -28,6 +28,8 @@ def registro(request):
             except servicio_registro.CorreoYaRegistrado:
                 form.correo_ya_activo = True
                 form.add_error('correo', 'Ya existe una cuenta con ese correo electrónico.')
+            except servicio_registro.CorreoDeCuentaDadaDeBaja:
+                form.add_error('correo', MENSAJE_CORREO_DADO_DE_BAJA)
             except DatabaseError:
                 logger.exception('Error de base de datos durante el registro')
                 form.add_error(None, MENSAJE_FALLO_GENERAL)

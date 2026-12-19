@@ -68,3 +68,20 @@ Especificación de requerimientos, del Diseño detallado o del Plan, para homolo
 ## Riesgos y limitaciones
 43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue.
 44. **Sesión abierta y pantalla de inicio de sesión:** la precondición dice «no tiene sesión abierta». Mientras no exista Cerrar sesión, la pantalla sigue accesible con un aviso y entrar con otra cuenta reemplaza la sesión anterior (Django renueva la sesión y descarta la anterior). Al implementar Cerrar sesión, decidir si se vuelve a redirigir al inicio a quien ya tiene sesión.
+
+---
+
+# Anotaciones — Caso de uso 3: Eliminar usuario
+
+45. **Caso de uso sin definir en los documentos.** El Plan solo dice «Eliminar usuarios: dar de baja a usuarios» y un comentario «es parte de admin usuario». Se definió en el equipo: ver `ESPECIFICACION_ELIMINAR_USUARIO.md`. Agregarlo a la Especificación, a la lista priorizada (LPRP), al diagrama general de casos de uso y al diagrama de clases y de secuencia.
+46. **Baja lógica, no borrado.** Se desactiva la cuenta (`is_active=False`) y se conservan sus datos. No hay campo nuevo ni migración: «dada de baja» es una cuenta con el correo verificado e inactiva. **No se guarda la fecha de baja.** Si se necesita, agregar un campo (p. ej. `dada_de_baja_en`) con una migración coordinada con la `0002` del trabajo de Google Calendar.
+47. **El correo queda reservado:** no puede volver a registrarse. Nuevo flujo alternativo de **Registrar usuario** (aviso «Este correo pertenece a una cuenta dada de baja...») y nuevo caso de prueba.
+48. **Confirmación con contraseña** además de la pantalla de advertencia. Sin límite de intentos fallidos (ver 43).
+49. **Variante Admin:** acción en el panel de Django. No puede darse de baja a sí mismo; solo un superusuario da de baja a otros administradores; las cuentas pendientes o ya dadas de baja se omiten. El panel **no permite borrar usuarios** (se quitó esa acción) y la reactivación se hace marcando «activa». La Especificación no define pantallas propias del administrador.
+50. **Las cuentas de administrador no se eliminan desde la pantalla de usuario** (A5). La especificación del actor «Usuario (Cliente, Empresa, Admin)» debe aclararlo.
+51. **Sesiones:** al dar de baja, la sesión actual se cierra con `logout()` estándar de Django y las sesiones del mismo usuario en otros navegadores dejan de valer de inmediato (Django rechaza usuarios inactivos). Coordinar con Cerrar sesión para no duplicar lógica.
+52. **Ajustes en otros casos de uso:** Registrar usuario rechaza correos de cuentas dadas de baja; el reenvío de correo solo aplica a cuentas pendientes (nunca verificadas); un enlace de verificación no reactiva una cuenta ya verificada. Iniciar sesión no cambia (ya rechazaba esas cuentas con «Correo o contraseña incorrectos.»). `Usuario.estado` ahora devuelve «Dada de baja».
+53. **Dependencia con Publicar espacio / Ver espacio:** al dar de baja una Empresa, sus espacios deberían ocultarse del catálogo y habría que definir qué pasa con reservas futuras. **No está implementado ni definido.**
+54. **Datos personales:** al ser baja lógica, nombre, correo y RFC se conservan. Si se requiere anonimizar o borrar datos personales (aviso de privacidad), decidirlo aparte.
+55. **Diagramas:** faltan `EliminarCuentaIH` y `CuentaEliminadaIH` (vistas), `BajaService` (controlador) y el diagrama de secuencia. En el código: `views_baja.py`, `servicios/baja.py`, `forms_baja.py`.
+

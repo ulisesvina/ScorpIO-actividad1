@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_sesion
+from . import views, views_baja, views_sesion
 
 app_name = 'cuentas'
 
@@ -11,4 +11,6 @@ urlpatterns = [
     path('reenviar-correo/', views.reenviar_correo, name='reenviar_correo'),
     path('iniciar-sesion/', views_sesion.iniciar_sesion, name='iniciar_sesion'),
     path('inicio/', views_sesion.inicio, name='inicio'),
+    path('eliminar-cuenta/', views_baja.eliminar_cuenta, name='eliminar_cuenta'),
+    path('cuenta-eliminada/', views_baja.cuenta_eliminada, name='cuenta_eliminada'),
 ]
