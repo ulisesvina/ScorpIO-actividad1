@@ -223,6 +223,11 @@ class Reservacion(models.Model):
     )
     total = models.DecimalField('total (MXN)', max_digits=10, decimal_places=2, null=True, blank=True)
     id_evento = models.CharField('ID del evento en Google Calendar', max_length=255, blank=True)
+        # --- agregados por Cancelar reserva ---
+    cancelada_en = models.DateTimeField('cancelada en', null=True, blank=True)
+    reembolso = models.DecimalField(
+        'reembolso simulado (MXN)', max_digits=10, decimal_places=2, null=True, blank=True,
+    )
 
     class Meta:
         verbose_name = 'reservación'
@@ -237,6 +242,12 @@ class Reservacion(models.Model):
     def confirmar(self):
         """la reservacion queda confirmada (Reservar espacio)"""
         self.estado = self.CONFIRMADA
+
+    def cancelar(self, reembolso, ahora=None):
+        """la reservacion queda cancelada y se registra el reembolso simulado (Cancelar reserva)"""
+        self.estado = self.CANCELADA
+        self.reembolso = reembolso
+        self.cancelada_en = ahora or timezone.now() 
 
     def es_vigente(self, ahora=None):
         """True si no está cancelada ni finalizada y todavía no termina"""

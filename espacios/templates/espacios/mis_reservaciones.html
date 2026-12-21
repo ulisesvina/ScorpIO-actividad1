@@ -1,0 +1,27 @@
+{% extends "espacios/base.html" %}
+{% block titulo %}Mis reservaciones{% endblock %}
+{% block contenido %}
+  <div class="encabezado">
+    <h1>{% if es_empresa %}Reservaciones de mis espacios{% else %}Mis reservaciones{% endif %}</h1>
+    <a class="boton secundario" href="{% url 'cuentas:inicio' %}">Volver al inicio</a>
+  </div>
+
+  {% for reservacion, cancelable in filas %}
+    <div class="espacio">
+      <div>
+        <strong>{{ reservacion.espacio.nombre }}</strong>
+        <span class="etiqueta"{% if reservacion.estado == 'cancelada' %} style="background:#f3f4f6;color:#6b7280;border-color:#d1d5db"{% endif %}>{{ reservacion.get_estado_display }}</span>
+        <div class="detalle">
+          {{ reservacion.inicio|date:"d/m/Y" }} · {{ reservacion.inicio|time:"H:i" }}–{{ reservacion.fin|time:"H:i" }}
+          · {{ reservacion.cantidad_personas }} personas{% if reservacion.total %} · ${{ reservacion.total }} MXN{% endif %}
+        </div>
+        {% if es_empresa and reservacion.cliente %}<div class="detalle">Cliente: {{ reservacion.cliente.nombre }}</div>{% endif %}
+      </div>
+      <a class="boton secundario chico" style="margin-left:auto" href="{% url 'espacios:detalle_reservacion' reservacion.pk %}">Ver detalle</a>
+    </div>
+  {% empty %}
+    <p class="vacio">Todavía no tienes reservaciones.</p>
+  {% endfor %}
+
+  {% include "espacios/_cancelar_modal.html" %}
+{% endblock %}
