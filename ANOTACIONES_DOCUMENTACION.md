@@ -66,7 +66,9 @@ Especificación de requerimientos, del Diseño detallado o del Plan, para homolo
 42. Al integrar «Publicar espacio», enlazar «Mis espacios» y «Publicar espacio» en `inicio.html`.
 
 ## Riesgos y limitaciones
-43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue.
+43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue<<<<<<< feat/iniciar-sesion
+44. **Sesión abierta y pantalla de inicio de sesión:** la precondición dice «no tiene sesión abierta». Mientras no exista Cerrar sesión, la pantalla sigue accesible con un aviso y entrar con otra cuenta reemplaza la sesión anterior (Django renueva la sesión y descarta la anterior). Al implementar Cerrar sesión, decidir si se vuelve a redirigir al inicio a quien ya tiene sesión.
+=======
 
 
 ---
@@ -150,9 +152,6 @@ hecho en Publicar espacio.
 18. La pantalla «Vincular Google Calendar» regresa a Mis espacios aunque se haya entrado desde la edición.
 19. Cuando Reservar espacio cree eventos en Google Calendar, al volver a sincronizar los horarios de una reservación podrían salir como «ocupados» y la edición marcaría la reservación como fuera de horario. Hay que distinguir esos eventos cuando se implemente.
 20. Igual que en Publicar espacio, las fotos temporales de una edición abandonada sin cancelar se quedan en `media/espacios/temporales/`.
-
----
-
 # Anotaciones — Caso de uso: Eliminar espacio (Belén, iteración 2)
 
 Igual que en Publicar espacio, aquí anoto lo que quedó diferente a los documentos. Me basé en la
@@ -180,3 +179,4 @@ especificación de la segunda iteración y en los diagramas de clases y de secue
 15. El Administrador no tiene un enlace a "Espacios de la plataforma" en Inicio, porque Inicio es de la app cuentas. Por ahora se entra con la dirección /espacios/plataforma/.
 16. Desde /admin/ todavía se puede borrar un espacio de verdad, junto con sus reservaciones. Para eliminar hay que usar la página y no el panel.
 17. Reservar espacio tiene que revisar que el espacio siga publicado (su flujo A8).
+main

@@ -115,7 +115,11 @@ No subas credenciales al repositorio.
 - Si la cuenta aún está pendiente de verificación, no se crea la sesión y se ofrece «Reenviar correo».
 - Tras iniciar sesión se lleva a `/cuentas/inicio/` (o a la página que se pidió, si es del mismo sitio).
 - La sesión usa el sistema de sesiones de Django (cookie de sesión; duración por defecto de 2 semanas).
+feat/iniciar-sesion
+- **Cerrar sesión aún no está implementado** (es otro caso de uso). Mientras tanto, la pantalla de inicio de sesión sigue disponible aunque ya haya una sesión abierta (muestra un aviso): al entrar con otra cuenta, la sesión anterior se reemplaza.
+=======
 - Para salir se usa **Cerrar sesión** (caso de uso 3): el botón está en la pantalla de inicio, pide confirmar y regresa a `/cuentas/iniciar-sesion/`.
+main
 
 Probarlo: registra una cuenta, abre el enlace del correo que imprime la terminal y luego inicia sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/>.
 
