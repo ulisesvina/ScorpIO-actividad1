@@ -12,6 +12,7 @@ urlpatterns = [
     path('publicar/revisar/', views.revisar_y_publicar, name='revisar_y_publicar'),
     path('publicar/cancelar/', views.cancelar, name='cancelar'),
     path('<int:id_espacio>/', views_catalogo.detalle_espacio, name='detalle_espacio'),
+    path('<int:id_espacio>/historial/', views_catalogo.historial_espacio, name='historial_espacio'),
     path('<int:id_espacio>/publicado/', views.espacio_publicado, name='espacio_publicado'),
     path('<int:id_espacio>/editar/', views_edicion.abrir_edicion, name='abrir_edicion'),
     path('<int:id_espacio>/editar/informacion/', views_edicion.editar_informacion, name='editar_informacion'),

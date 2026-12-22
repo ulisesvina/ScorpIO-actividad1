@@ -19,6 +19,7 @@
         <a class="boton secundario chico editar" href="{% url 'espacios:abrir_edicion' espacio.pk %}">Editar</a>
         <a class="boton secundario chico" href="{% url 'espacios:eliminar_espacio' espacio.pk %}">Eliminar</a>
       {% endif %}
+      <a class="boton secundario chico" href="{% url 'espacios:historial_espacio' espacio.pk %}">Historial</a>
     </div>
   {% empty %}
     <p class="vacio">Todavía no tienes espacios publicados.</p>
