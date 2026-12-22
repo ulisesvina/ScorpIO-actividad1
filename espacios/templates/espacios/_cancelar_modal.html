@@ -1,0 +1,33 @@
+{% comment %}
+  Pop-ups de Cancelar reserva
+  - ConfirmarCancelacionIH: se abre cuando la vista manda "confirmar"
+  - MensajeIH: mensajes de exito, A2, A3, E1, E2 y E3
+{% endcomment %}
+{% if confirmar %}
+<dialog class="modal" open>
+  <h2>Cancelar reserva</h2>
+  <p>{{ mensaje_confirmacion }}</p>
+  <p><strong>{{ detalle_reembolso }}</strong></p>
+  <form method="post" action="{% url 'espacios:confirmar_cancelacion' reservacion.pk %}" class="acciones centradas">
+    {% csrf_token %}
+    <a class="boton secundario" href="{% url 'espacios:detalle_reservacion' reservacion.pk %}">Volver</a>
+    <button type="submit" class="boton">Confirmar cancelación</button>
+  </form>
+</dialog>
+{% endif %}
+
+{% if messages %}
+<dialog class="modal" open>
+  {% for mensaje in messages %}
+    {% if mensaje.level_tag == 'success' %}
+      <div class="icono-exito" aria-hidden="true">✓</div>
+    {% else %}
+      <div class="icono-error" aria-hidden="true">{% if mensaje.level_tag == 'warning' %}!{% else %}×{% endif %}</div>
+    {% endif %}
+    <p role="alert">{{ mensaje }}</p>
+  {% endfor %}
+  <div class="acciones centradas">
+    <button type="button" class="boton" onclick="this.closest('dialog').close()">Aceptar</button>
+  </div>
+</dialog>
+{% endif %}

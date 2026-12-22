@@ -268,3 +268,35 @@ Solo un Cliente puede reservar (una Empresa no). Se entra desde **Buscar espacio
 ```bash
 python manage.py test espacios.tests.test_reservar_espacio_modelo espacios.tests.test_reservar_espacio_apoyo espacios.tests.test_reservar_espacio_servicio espacios.tests.test_reservar_espacio_vistas
 ```
+## Cancelar reserva
+
+El Cliente puede cancelar sus reservaciones y la Empresa las de sus espacios (con sesión iniciada). Se entra desde Inicio → **Mis reservas**. Solo se pueden cancelar reservaciones que todavía no empiezan. Rutas de la app `espacios`:
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/reservaciones/` | Mis reservaciones (Cliente) o reservaciones de mis espacios (Empresa) |
+| `/espacios/reservaciones/<id>/` | Detalle de la reservación, políticas y botón **Cancelar reserva** |
+| `/espacios/reservaciones/<id>/cancelar/` | Revisa la reservación y muestra el pop-up para confirmar, con el reembolso |
+| `/espacios/reservaciones/<id>/cancelar/confirmar/` | Cancela la reservación (solo por POST) |
+
+- La reservación no se borra: queda **cancelada** con su reembolso simulado y el horario se libera.
+- Con 24 horas o más de anticipación se reembolsa el total pagado; con menos, el reembolso es $0. El reembolso es simulado, solo se registra.
+- No se puede cancelar una reservación que ya inició, que ya finalizó o que ya está cancelada.
+- Una reservación ajena sale como «no encontrada» (404).
+- Al cancelar se borra el evento del Google Calendar de la Empresa. Si Google Calendar no responde, la reservación se cancela igual y sale el aviso de que hay que borrar el evento a mano. En ese caso la reservación conserva su `id_evento`, y el detalle se lo recuerda a la Empresa.
+- Se manda un correo de confirmación al Cliente y a la Empresa. Si el correo falla, la reservación se cancela igual y sale el aviso.
+- Esta versión agrega la migración `espacios.0005` (campos `cancelada_en` y `reembolso` en Reservacion), así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Crear un cliente de prueba y una reservación (ver «Reservar espacio»), o crear una desde <http://127.0.0.1:8000/admin/espacios/reservacion/add/> con un cliente, estado Confirmada, total 700, el campo **Id evento** vacío (así no se toca Google Calendar) y fecha futura.
+2. Iniciar sesión con el cliente, entrar a **Mis reservas**, abrir la reservación y dar clic en **Cancelar reserva** → **Confirmar cancelación**.
+3. Para ver el caso sin reembolso, crear otra reservación que empiece en menos de 24 horas.
+4. Para ver que no deja cancelar, crear una reservación que ya empezó: el botón sale desactivado.
+5. Los correos se imprimen en la terminal donde corre `runserver`.
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_cancelar_reservacion
+```
