@@ -1,0 +1,27 @@
+{% extends "cuentas/base.html" %}
+{% load static %}
+{% block titulo %}Eliminar mi cuenta{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'cuentas/inicio.css' %}">{% endblock %}
+{% block contenido %}
+  <h1>Eliminar mi cuenta</h1>
+  {% if bloqueado %}
+    <div class="aviso error" role="alert">Las cuentas de administrador no se pueden eliminar desde aquí.</div>
+    <a class="boton secundario" href="{% url 'cuentas:inicio' %}">Volver al inicio</a>
+  {% else %}
+    <div class="aviso error">
+      <strong>Esta acción no se puede deshacer desde la plataforma.</strong>
+      Dejarás de poder iniciar sesión. Tus datos se conservan, pero tu correo no podrá volver a registrarse; solo un administrador puede reactivar tu cuenta.
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="aviso error" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "cuentas/_campo.html" with campo=form.password %}
+      <button type="submit" class="boton peligro">Eliminar cuenta</button>
+      <a class="boton secundario" href="{% url 'cuentas:inicio' %}">Cancelar</a>
+    </form>
+  {% endif %}
+{% endblock %}

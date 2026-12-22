@@ -69,6 +69,8 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     def estado(self):
         if self.is_active and self.correo_verificado_en is not None:
             return 'Activa'
+        if self.correo_verificado_en is not None:
+            return 'Dada de baja'
         return 'Pendiente de verificación'
 
     @property

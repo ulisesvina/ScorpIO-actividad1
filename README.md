@@ -313,3 +313,17 @@ Pruebas:
 ```bash
 python manage.py test espacios.tests.test_siguiente_fecha
 ```
+
+## Eliminar usuario (caso de uso 3)
+
+Es una **baja lógica**: la cuenta se desactiva pero no se borra, y su correo queda reservado.
+
+- **Usuario (Cliente o Empresa):** desde su pantalla de inicio, «Eliminar mi cuenta» (`/cuentas/eliminar-cuenta/`). Pide la contraseña para confirmar, cierra la sesión y muestra «Tu cuenta fue eliminada».
+- **Administrador:** en `/admin/` → Usuarios, selecciona cuentas y usa la acción «Dar de baja a los usuarios seleccionados». El panel no permite borrar usuarios.
+- **Reactivar una cuenta:** en `/admin/` abre el usuario y marca «activa».
+- Las cuentas de administrador no se eliminan desde la pantalla de usuario.
+
+Definición completa del caso de uso, para la Especificación: `ESPECIFICACION_ELIMINAR_USUARIO.md`.
+
+Pruebas: `python manage.py test cuentas.tests.test_eliminar_usuario`
+

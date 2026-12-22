@@ -33,9 +33,9 @@ def _destino(request):
 @never_cache
 @require_http_methods(['GET', 'POST'])
 def iniciar_sesion(request):
-    if request.user.is_authenticated:
-        return redirect(_destino(request))
-
+    # Con una sesión abierta se sigue mostrando el formulario (con un aviso en la
+    # plantilla): si se entra con otra cuenta, login() reemplaza la sesión anterior.
+    # Es el comportamiento hasta que exista el caso de uso Cerrar sesión.
     if request.method == 'POST':
         form = FormularioInicioSesion(request.POST)
         if form.is_valid():

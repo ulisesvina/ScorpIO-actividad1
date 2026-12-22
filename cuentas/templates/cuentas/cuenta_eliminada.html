@@ -1,0 +1,9 @@
+{% extends "cuentas/base.html" %}
+{% block titulo %}Cuenta eliminada{% endblock %}
+{% block contenido %}
+  <h1>Tu cuenta fue eliminada</h1>
+  <div class="aviso exito">Tu cuenta fue eliminada. Ya no podrás iniciar sesión con ella.</div>
+  <p>Si fue un error, contacta a un administrador para reactivarla.</p>
+  <a class="boton secundario" href="{% url 'cuentas:iniciar_sesion' %}">Ir a iniciar sesión</a>
+  <p class="pie">¿Quieres empezar de nuevo? <a href="{% url 'cuentas:registro' %}">Crear una cuenta</a> con otro correo.</p>
+{% endblock %}

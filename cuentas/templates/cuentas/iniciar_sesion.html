@@ -4,6 +4,13 @@
   <h1>Iniciar sesión</h1>
   <p class="sub">Ingresa con tu correo y tu contraseña.</p>
 
+  {% if user.is_authenticated %}
+    <div class="aviso info">
+      Ya tienes una sesión iniciada como <strong>{{ user.correo }}</strong>. Si inicias sesión con otra cuenta, se cerrará esa sesión.
+      <a href="{% url 'cuentas:inicio' %}">Ir a mi inicio</a>
+    </div>
+  {% endif %}
+
   {% if form.non_field_errors %}
     <div class="aviso error" role="alert">
       {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
