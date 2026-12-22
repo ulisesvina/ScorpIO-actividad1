@@ -1,0 +1,33 @@
+{% extends "espacios/base.html" %}
+{% comment %}ReservacionConfirmadaIH (Reservar espacio, paso 7){% endcomment %}
+{% block titulo %}Reservación confirmada{% endblock %}
+{% block contenido %}
+  <h1>Reservación confirmada</h1>
+
+  <div class="resumen">
+    <dl>
+      <dt>Espacio</dt><dd>{{ reservacion.espacio.nombre }}</dd>
+      <dt>Ubicación</dt><dd>{{ reservacion.espacio.direccion }}</dd>
+      <dt>Fecha</dt><dd>{{ reservacion.inicio|date:"d/m/Y" }}</dd>
+      <dt>Horario</dt><dd>{{ reservacion.inicio|time:"H:i" }}–{{ reservacion.fin|time:"H:i" }}</dd>
+      <dt>Personas</dt><dd>{{ reservacion.cantidad_personas }}</dd>
+      <dt>Total pagado</dt><dd>${{ reservacion.total }} MXN</dd>
+      <dt>Estado</dt><dd>{{ reservacion.get_estado_display }}</dd>
+    </dl>
+  </div>
+
+  <div class="acciones">
+    <a class="boton" href="{% url 'espacios:buscar_espacios' %}">Volver a Buscar espacios</a>
+  </div>
+
+  {# MensajeIH: pop-up con el mensaje de éxito (o E3 si no se mandó el correo) #}
+  {% if messages %}
+  <dialog class="modal" open>
+    <div class="icono-exito" aria-hidden="true">✓</div>
+    {% for mensaje in messages %}<p role="alert">{{ mensaje }}</p>{% endfor %}
+    <div class="acciones centradas">
+      <button type="button" class="boton" onclick="this.closest('dialog').close()">Aceptar</button>
+    </div>
+  </dialog>
+  {% endif %}
+{% endblock %}

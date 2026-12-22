@@ -12,6 +12,10 @@ from cuentas.models import Usuario
 # dígito verificador. Regla adicional a los documentos: ver ANOTACIONES_DOCUMENTACION.md
 PATRON_RFC = re.compile(r'^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$')
 
+MENSAJE_CORREO_DADO_DE_BAJA = (
+    'Este correo pertenece a una cuenta dada de baja. Contacta a un administrador para reactivarla.'
+)
+
 TIPO_CLIENTE = 'cliente'
 TIPO_EMPRESA = 'empresa'
 
@@ -44,9 +48,13 @@ class FormularioRegistro(forms.Form):
 
     def clean_correo(self):
         correo = self.cleaned_data['correo'].strip().lower()
-        if Usuario.objects.filter(correo=correo, is_active=True).exists():
-            self.correo_ya_activo = True
-            raise ValidationError('Ya existe una cuenta con ese correo electrónico.')
+        existente = Usuario.objects.filter(correo=correo).first()
+        if existente is not None:
+            if existente.is_active:
+                self.correo_ya_activo = True
+                raise ValidationError('Ya existe una cuenta con ese correo electrónico.')
+            if existente.correo_verificado_en is not None:
+                raise ValidationError(MENSAJE_CORREO_DADO_DE_BAJA)
         return correo
 
     def clean_rfc(self):

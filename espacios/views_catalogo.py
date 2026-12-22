@@ -6,12 +6,14 @@
 import logging
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from espacios.forms_busqueda import FormularioBusqueda
+from espacios.models import Reservacion
 from espacios.servicios import consulta_espacios as consulta
 
 logger = logging.getLogger(__name__)
@@ -74,4 +76,24 @@ def detalle_espacio(request, id_espacio):
         'horarios': horarios,
         'fotografias': fotografias,
         'politicas': POLITICAS,
+    })
+
+
+@login_required
+@require_GET
+def historial_espacio(request, id_espacio):
+    """Historial cronológico de reservaciones de un espacio propio de la Empresa."""
+    if not request.user.es_empresa:
+        raise PermissionDenied('Solo las cuentas de Empresa pueden consultar este historial.')
+    empresa = getattr(request.user, 'empresa', None)
+    if empresa is None:
+        raise PermissionDenied('Solo las cuentas de Empresa pueden consultar este historial.')
+
+    espacio = get_object_or_404(
+        empresa.espacios.select_related('tarifa'), pk=id_espacio,
+    )
+    reservaciones = espacio.reservaciones.order_by('-inicio', '-pk')
+    return render(request, 'espacios/historial_espacio.html', {
+        'espacio': espacio,
+        'reservaciones': reservaciones,
     })

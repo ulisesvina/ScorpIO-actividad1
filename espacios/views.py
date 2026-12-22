@@ -27,7 +27,7 @@ from espacios.forms import (
     FormularioVincularCalendario,
 )
 from espacios.models import Espacio, Fotografia, HorarioDisponible, Tarifa
-from espacios.servicios import almacen_imagenes, google_calendar
+from espacios.servicios import almacen_imagenes, google_calendar, siguiente_fecha
 from espacios.servicios import publicar_espacio as servicio
 
 logger = logging.getLogger(__name__)
@@ -113,18 +113,6 @@ def _foto_a_cambiar(archivos):
         if nombre.startswith('cambiar_fotografia_'):
             return int(nombre.replace('cambiar_fotografia_', '')), archivo
     return None
-
-
-def _horario_sugerido(empresa):
-    """Primer horario que se propone: el día de la siguiente fecha libre en Google Calendar."""
-    fecha = google_calendar.primer_dia_libre(empresa.id_calendario)
-    return {
-        'dia': google_calendar.NOMBRE_DE_DIA[fecha.weekday()],
-        'hora_inicio': google_calendar.HORA_INICIO_SUGERIDA.strftime('%H:%M'),
-        'hora_fin': google_calendar.HORA_FIN_SUGERIDA.strftime('%H:%M'),
-        'activo': True,
-        'ocupado': False,
-    }
 
 
 # --- Pantallas --------------------------------------------------------------
@@ -239,6 +227,29 @@ def _agregar_fila(datos):
     return datos
 
 
+def _agregar_fila_sugerida(datos, empresa):
+    """"+ Añadir horario" en Publicar: la fila nueva es la siguiente fecha libre (paso 6)
+
+    Regresa (datos, mensaje, tipo_de_aviso). Sin calendario se queda como antes.
+    """
+    datos = _agregar_fila(datos)
+    if not empresa.id_calendario:
+        return datos, None, None
+    total = int(datos['form-TOTAL_FORMS'])
+    # días que ya están en la lista (sin contar los que se marcaron para eliminar)
+    en_lista = [
+        datos.get('form-%d-dia' % i) for i in range(total - 1) if not datos.get('form-%d-DELETE' % i)
+    ]
+    horario, mensaje, tipo = siguiente_fecha.sugerir_horario(empresa.id_calendario, en_lista)
+    nueva = total - 1
+    datos.update({
+        'form-%d-dia' % nueva: horario['dia'],
+        'form-%d-hora_inicio' % nueva: horario['hora_inicio'],
+        'form-%d-hora_fin' % nueva: horario['hora_fin'],
+    })
+    return datos, mensaje, tipo
+
+
 def _hay_horarios_libres(borrador):
     return any(h['activo'] and not h['ocupado'] for h in borrador.get('horarios', []))
 
@@ -258,10 +269,18 @@ def precio_y_horarios(request):
         return redirect('espacios:formulario_espacio')
 
     if request.method == 'GET':
-        sugerido = None if borrador.get('horarios') else _horario_sugerido(empresa)
+        sugerido = None
+        if not borrador.get('horarios'):
+            # Verificar siguiente fecha disponible
+            if not empresa.id_calendario:
+                return redirect('espacios:vincular_calendario')  # A3: al vincular regresa aquí
+            sugerido, aviso, tipo = siguiente_fecha.sugerir_horario(empresa.id_calendario)
+            contexto.update(aviso=aviso, aviso_tipo=tipo)
         form, horarios_form = _formularios_paso_2(borrador, fila_inicial=sugerido)
     elif accion == 'agregar_horario':
-        form, horarios_form = _formularios_paso_2(borrador, _agregar_fila(request.POST))
+        datos, aviso, tipo = _agregar_fila_sugerida(request.POST, empresa)
+        contexto.update(aviso=aviso, aviso_tipo=tipo)
+        form, horarios_form = _formularios_paso_2(borrador, datos)
         borrador['calendario_sincronizado'] = False
         _guardar_borrador(request, borrador)
     else:

@@ -14,6 +14,10 @@ class CorreoYaRegistrado(Exception):
     """El correo pertenece a una cuenta que ya está activa."""
 
 
+class CorreoDeCuentaDadaDeBaja(Exception):
+    """El correo pertenece a una cuenta dada de baja: no se puede volver a registrar."""
+
+
 def _aplicar_datos(usuario, datos):
     usuario.nombre = datos['nombre']
     usuario.es_empresa = datos['es_empresa']
@@ -37,6 +41,8 @@ def registrar(datos, request):
             usuario = Usuario.objects.select_for_update().filter(correo=datos['correo']).first()
             if usuario is not None and usuario.is_active:
                 raise CorreoYaRegistrado()
+            if usuario is not None and usuario.correo_verificado_en is not None:
+                raise CorreoDeCuentaDadaDeBaja()
             if usuario is None:
                 usuario = Usuario(correo=datos['correo'])
             # Una cuenta pendiente se reescribe con los datos del último envío: así
@@ -56,7 +62,11 @@ def reenviar(correo, request):
 
     No revela si el correo existe: devuelve True solo para uso interno/pruebas.
     """
-    usuario = Usuario.objects.filter(correo=correo, is_active=False).first()
+    # Solo cuentas pendientes de verificación (nunca verificadas): una cuenta dada
+    # de baja no se reactiva por esta vía.
+    usuario = Usuario.objects.filter(
+        correo=correo, is_active=False, correo_verificado_en__isnull=True,
+    ).first()
     if usuario is None:
         return False
     with transaction.atomic():

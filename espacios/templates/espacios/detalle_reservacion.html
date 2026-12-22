@@ -1,0 +1,40 @@
+{% extends "espacios/base.html" %}
+{% block titulo %}Detalle de la reservación{% endblock %}
+{% block contenido %}
+  <p><a href="{% url 'espacios:mis_reservaciones' %}">← Volver a Mis reservaciones</a></p>
+  <h1>Detalle de la reservación</h1>
+
+  <div class="resumen">
+    <dl>
+      <dt>Espacio</dt><dd>{{ reservacion.espacio.nombre }}</dd>
+      <dt>Ubicación</dt><dd>{{ reservacion.espacio.direccion }}</dd>
+      <dt>Fecha</dt><dd>{{ reservacion.inicio|date:"d/m/Y" }}</dd>
+      <dt>Horario</dt><dd>{{ reservacion.inicio|time:"H:i" }}–{{ reservacion.fin|time:"H:i" }}</dd>
+      <dt>Personas</dt><dd>{{ reservacion.cantidad_personas }}</dd>
+      {% if reservacion.total %}<dt>Total pagado</dt><dd>${{ reservacion.total }} MXN</dd>{% endif %}
+      <dt>Estado</dt><dd>{{ reservacion.get_estado_display }}</dd>
+      {% if reservacion.estado == 'cancelada' %}
+        <dt>Cancelada el</dt><dd>{{ reservacion.cancelada_en|date:"d/m/Y H:i" }}</dd>
+        <dt>Reembolso simulado</dt><dd>${{ reservacion.reembolso|default:"0.00" }} MXN</dd>
+      {% endif %}
+      {% if es_empresa and reservacion.cliente %}<dt>Cliente</dt><dd>{{ reservacion.cliente.nombre }} ({{ reservacion.cliente.correo }})</dd>{% endif %}
+    </dl>
+  </div>
+
+  {% if es_empresa and reservacion.estado == 'cancelada' and reservacion.id_evento %}
+    <div class="aviso provisional">El evento de esta reservación sigue en tu Google Calendar. Elimínalo manualmente.</div>
+  {% endif %}
+
+  <h2 class="subtitulo">Políticas de cancelación</h2>
+  <p>{{ politicas }}</p>
+
+  <div class="acciones">
+    {% if cancelable %}
+      <a class="boton" href="{% url 'espacios:cancelar_reservacion' reservacion.pk %}">Cancelar reserva</a>
+    {% else %}
+      <button type="button" class="boton" disabled title="Solo se pueden cancelar reservaciones que aún no han iniciado">Cancelar reserva</button>
+    {% endif %}
+  </div>
+
+  {% include "espacios/_cancelar_modal.html" %}
+{% endblock %}

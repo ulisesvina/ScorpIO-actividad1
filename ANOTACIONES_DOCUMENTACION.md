@@ -66,9 +66,24 @@ Especificación de requerimientos, del Diseño detallado o del Plan, para homolo
 42. Al integrar «Publicar espacio», enlazar «Mis espacios» y «Publicar espacio» en `inicio.html`.
 
 ## Riesgos y limitaciones
-43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue<<<<<<< feat/iniciar-sesion
+43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue.
 44. **Sesión abierta y pantalla de inicio de sesión:** la precondición dice «no tiene sesión abierta». Mientras no exista Cerrar sesión, la pantalla sigue accesible con un aviso y entrar con otra cuenta reemplaza la sesión anterior (Django renueva la sesión y descarta la anterior). Al implementar Cerrar sesión, decidir si se vuelve a redirigir al inicio a quien ya tiene sesión.
-=======
+
+---
+
+# Anotaciones — Caso de uso 3: Eliminar usuario
+
+45. **Caso de uso sin definir en los documentos.** El Plan solo dice «Eliminar usuarios: dar de baja a usuarios» y un comentario «es parte de admin usuario». Se definió en el equipo: ver `ESPECIFICACION_ELIMINAR_USUARIO.md`. Agregarlo a la Especificación, a la lista priorizada (LPRP), al diagrama general de casos de uso y al diagrama de clases y de secuencia.
+46. **Baja lógica, no borrado.** Se desactiva la cuenta (`is_active=False`) y se conservan sus datos. No hay campo nuevo ni migración: «dada de baja» es una cuenta con el correo verificado e inactiva. **No se guarda la fecha de baja.** Si se necesita, agregar un campo (p. ej. `dada_de_baja_en`) con una migración coordinada con la `0002` del trabajo de Google Calendar.
+47. **El correo queda reservado:** no puede volver a registrarse. Nuevo flujo alternativo de **Registrar usuario** (aviso «Este correo pertenece a una cuenta dada de baja...») y nuevo caso de prueba.
+48. **Confirmación con contraseña** además de la pantalla de advertencia. Sin límite de intentos fallidos (ver 43).
+49. **Variante Admin:** acción en el panel de Django. No puede darse de baja a sí mismo; solo un superusuario da de baja a otros administradores; las cuentas pendientes o ya dadas de baja se omiten. El panel **no permite borrar usuarios** (se quitó esa acción) y la reactivación se hace marcando «activa». La Especificación no define pantallas propias del administrador.
+50. **Las cuentas de administrador no se eliminan desde la pantalla de usuario** (A5). La especificación del actor «Usuario (Cliente, Empresa, Admin)» debe aclararlo.
+51. **Sesiones:** al dar de baja, la sesión actual se cierra con `logout()` estándar de Django y las sesiones del mismo usuario en otros navegadores dejan de valer de inmediato (Django rechaza usuarios inactivos). Coordinar con Cerrar sesión para no duplicar lógica.
+52. **Ajustes en otros casos de uso:** Registrar usuario rechaza correos de cuentas dadas de baja; el reenvío de correo solo aplica a cuentas pendientes (nunca verificadas); un enlace de verificación no reactiva una cuenta ya verificada. Iniciar sesión no cambia (ya rechazaba esas cuentas con «Correo o contraseña incorrectos.»). `Usuario.estado` ahora devuelve «Dada de baja».
+53. **Dependencia con Publicar espacio / Ver espacio:** al dar de baja una Empresa, sus espacios deberían ocultarse del catálogo y habría que definir qué pasa con reservas futuras. **No está implementado ni definido.**
+54. **Datos personales:** al ser baja lógica, nombre, correo y RFC se conservan. Si se requiere anonimizar o borrar datos personales (aviso de privacidad), decidirlo aparte.
+55. **Diagramas:** faltan `EliminarCuentaIH` y `CuentaEliminadaIH` (vistas), `BajaService` (controlador) y el diagrama de secuencia. En el código: `views_baja.py`, `servicios/baja.py`, `forms_baja.py`.
 
 
 ---
@@ -152,6 +167,9 @@ hecho en Publicar espacio.
 18. La pantalla «Vincular Google Calendar» regresa a Mis espacios aunque se haya entrado desde la edición.
 19. Cuando Reservar espacio cree eventos en Google Calendar, al volver a sincronizar los horarios de una reservación podrían salir como «ocupados» y la edición marcaría la reservación como fuera de horario. Hay que distinguir esos eventos cuando se implemente.
 20. Igual que en Publicar espacio, las fotos temporales de una edición abandonada sin cancelar se quedan en `media/espacios/temporales/`.
+
+---
+
 # Anotaciones — Caso de uso: Eliminar espacio (Belén, iteración 2)
 
 Igual que en Publicar espacio, aquí anoto lo que quedó diferente a los documentos. Me basé en la
@@ -179,4 +197,59 @@ especificación de la segunda iteración y en los diagramas de clases y de secue
 15. El Administrador no tiene un enlace a "Espacios de la plataforma" en Inicio, porque Inicio es de la app cuentas. Por ahora se entra con la dirección /espacios/plataforma/.
 16. Desde /admin/ todavía se puede borrar un espacio de verdad, junto con sus reservaciones. Para eliminar hay que usar la página y no el panel.
 17. Reservar espacio tiene que revisar que el espacio siga publicado (su flujo A8).
-main
+
+---
+
+# Anotaciones — Caso de uso: Reservar espacio (Belén, iteración 2)
+
+Aquí anoto lo que quedó diferente a los documentos de Reservar espacio (especificación de la segunda
+iteración y diagramas de clases y de secuencia) y las decisiones que tomamos donde no estaba definido.
+
+## Especificación de requerimientos
+1. Solo un Cliente puede reservar. Si entra una Empresa le sale 403 y en Ver espacio el botón «Reservar espacio» le aparece desactivado. El Administrador (`is_staff`) no es Empresa, así que también puede reservar.
+2. Solo se puede reservar del 1 de noviembre al 31 de diciembre de 2026, que son las mismas fechas que revisa Publicar espacio en Google Calendar. Tampoco se puede reservar una hora que ya pasó.
+3. Si el precio es por hora el cliente escoge la hora inicial y la final, y tienen que quedar dentro de un horario del espacio ese día de la semana. El total es precio × horas.
+4. Si el precio es por día el cliente escoge uno de los horarios del espacio completo y el total es el precio del día. La especificación no decía cómo se escoge el horario en este caso.
+5. Por semana todavía no se puede reservar, porque no está definido qué días abarca una semana. Sale el mensaje «Este espacio todavía no se puede reservar por semana».
+6. A4 dice «marcar en gris» los horarios ocupados. Cuando el cliente ya escogió la fecha, abajo de los horarios del espacio salen en gris las reservaciones de ese día, y si escoge uno que choca sale el mensaje de A4.
+7. Para A8 se regresa a Buscar espacios con el aviso que ya tenía Eduardo en el catálogo, en lugar de poner otro texto. Así el mensaje es el mismo en Ver espacio y en Reservar espacio.
+8. Si la Empresa no ha vinculado su Google Calendar se trata como E2 (no se puede revisar la disponibilidad), porque no hay forma de saber si el horario está libre.
+9. E3: si el correo no se puede mandar, la reservación sí queda hecha y sale «Tu reservación se hizo correctamente, pero no pudimos mandarte el correo de confirmación».
+10. Los casos de prueba usan el 7/12/2026 como fecha futura. Como ya pasó, en las pruebas automáticas se hace como si hoy fuera el 18/11/2026 y Google Calendar se simula.
+
+## Diseño detallado (diagramas)
+11. A Reservacion le agregué `cliente`, `total` e `id_evento` (todos opcionales para no romper las reservaciones que ya existían) y el método `confirmar()`. Es la migración espacios.0004. En el diagrama Reservacion tiene fecha, horaInicio y horaFin; en el código se quedó con `inicio` y `fin` como lo dejó Editar espacio.
+12. ReservarEspacioService está en servicios/reservar_espacio.py. Sus métodos se llaman como en el diagrama pero en snake_case: `obtener_espacio()`, `validar_datos()`, `verificar_disponibilidad()`, `calcular_total()` y `crear_reservacion()`. Agregué `verificar_conflictos()` (A4/A6) y `revisar()`, que junta los pasos para la pantalla «Revisar y pagar».
+13. ReservacionController está en views_reservacion.py, en un archivo aparte como los otros casos de uso. Lo que el cliente llena se guarda en la sesión entre el formulario y «Revisar y pagar», y antes de pagar se vuelve a revisar todo.
+14. Las pantallas son reservar_espacio.html (ReservarEspacioIH), revisar_y_pagar.html (RevisarYPagarIH) y reservacion_confirmada.html (ReservacionConfirmadaIH). El MensajeIH de éxito es un pop-up como en Eliminar espacio.
+15. ServicioPagoSimulado es servicios/pago_simulado.py y no cobra nada, solo regresa un folio de prueba. ServicioCorreo es servicios/correo_reservacion.py; lo dejé en la app espacios y no en cuentas para no mover el código de correos de Inicio de sesión.
+16. ServicioGoogleCalendar es el mismo servicios/google_calendar.py de Publicar espacio. Se agregó el permiso `calendar.events` para poder crear el evento de la reservación, así que la Empresa tiene que compartir su calendario con la cuenta de servicio con «Realizar cambios (ver eventos privados como disponibles/ocupados)».
+17. Guardar la reservación, crear el evento en Google Calendar y el pago van en una sola transacción. Si falla la base de datos (E1) o Google Calendar (E2) no se guarda nada. El espacio se bloquea con `select_for_update()` para que dos clientes no reserven el mismo horario al mismo tiempo (A6).
+18. Al sincronizar los horarios en Publicar y Editar espacio, los eventos que creó Reserva-Hub ya no cuentan como «ocupados». Con esto queda resuelta la nota 19 de Editar espacio.
+
+## Pendientes y riesgos
+19. Si el evento se crea en Google Calendar pero luego falla la base de datos, la reservación no se guarda pero el evento se queda en el calendario. Habría que borrarlo a mano.
+20. El cliente todavía no tiene una pantalla de «Mis reservaciones»; solo ve la confirmación al terminar. Cancelar una reservación tampoco está hecho.
+21. Las reservaciones que se crean desde /admin/ no crean evento en Google Calendar.
+
+---
+
+# Anotaciones — Caso de uso: Verificar siguiente fecha disponible (Belén, iteración 2)
+
+Este caso de uso es un parche de Publicar espacio. Aquí anoto lo que quedó diferente a la especificación.
+
+## Especificación de requerimientos
+1. Una parte ya estaba hecha desde la iteración 1 (proponer el día libre en lugar del lunes). En esta iteración se agregó el mensaje «Siguiente fecha disponible: [día, fecha]», el botón «+ Añadir horario» con la siguiente fecha libre, A1, A3 y E1.
+2. La búsqueda empieza hoy, como dice la especificación, pero si ya pasaron las 9:00 empieza mañana, porque el horario de hoy ya no está completo.
+3. El horario que se busca es de 9:00 a 18:00 (en la especificación dice «[confirmar]»).
+4. En los flujos alternos no viene la condición de cada uno; las tomé de los casos de prueba (CP3 para A1, CP4 para A3 y CP5 para E1).
+5. En A1 y E1 el horario queda vacío con la opción «Escoge un día». Si la Empresa no lo llena, sale el error de horarios de Publicar espacio (A4).
+6. A3: si la Empresa no tiene calendario, al llegar a «Precio y disponibilidad» se abre «Vincular Google Calendar». Al vincularlo ya regresaba al paso 2 (eso venía de Publicar espacio) y ahí vuelve a buscar la fecha.
+
+## Diseño detallado
+7. Para este caso no hay diagramas. El servicio está en servicios/siguiente_fecha.py (`buscar_siguiente_fecha()` y `sugerir_horario()`) y usa `consultar_eventos()` de google_calendar.py.
+8. «+ Añadir horario» en Publicar usa la función nueva `_agregar_fila_sugerida()`. La función `_agregar_fila()` que también usa Editar espacio no se cambió, así que en Editar (y en Publicar si no hay calendario) la fila nueva sigue siendo el día siguiente.
+9. `primer_dia_libre()` de google_calendar.py ya no se usa. No la borré para no chocar con los cambios de Reservar espacio en ese archivo; se puede quitar después de fusionar los dos.
+
+## Pendientes y riesgos
+10. Cada clic en «+ Añadir horario» consulta Google Calendar, así que tarda un poco más que antes.

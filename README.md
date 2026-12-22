@@ -115,11 +115,7 @@ No subas credenciales al repositorio.
 - Si la cuenta aún está pendiente de verificación, no se crea la sesión y se ofrece «Reenviar correo».
 - Tras iniciar sesión se lleva a `/cuentas/inicio/` (o a la página que se pidió, si es del mismo sitio).
 - La sesión usa el sistema de sesiones de Django (cookie de sesión; duración por defecto de 2 semanas).
-feat/iniciar-sesion
-- **Cerrar sesión aún no está implementado** (es otro caso de uso). Mientras tanto, la pantalla de inicio de sesión sigue disponible aunque ya haya una sesión abierta (muestra un aviso): al entrar con otra cuenta, la sesión anterior se reemplaza.
-=======
 - Para salir se usa **Cerrar sesión** (caso de uso 3): el botón está en la pantalla de inicio, pide confirmar y regresa a `/cuentas/iniciar-sesion/`.
-main
 
 Probarlo: registra una cuenta, abre el enlace del correo que imprime la terminal y luego inicia sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/>.
 
@@ -238,3 +234,96 @@ Pueden eliminar espacios la Empresa (solo los suyos) y el Administrador (cualqui
 ```bash
 python manage.py test espacios.tests.test_eliminar_espacio_modelo espacios.tests.test_eliminar_espacio_servicio espacios.tests.test_eliminar_espacio_vistas
 ```
+
+## Reservar espacio
+
+Solo un Cliente puede reservar (una Empresa no). Se entra desde **Buscar espacios** → el espacio → **Reservar espacio**. El pago es simulado, no se cobra nada.
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/<id>/reservar/` | Formulario: fecha, horario y número de personas |
+| `/espacios/<id>/reservar/revisar/` | Revisar y pagar (resumen con el total) |
+| `/espacios/<id>/reservar/cancelar/` | Cancela antes de pagar, no se guarda nada |
+| `/espacios/reservaciones/<id>/` | Reservación confirmada (solo la ve el cliente que la hizo) |
+
+- Por hora se escoge hora inicial y final; por día se escoge uno de los horarios del espacio. Por semana todavía no se puede reservar.
+- Solo se puede reservar del 1 de noviembre al 31 de diciembre de 2026.
+- Cada reservación crea un evento en el Google Calendar de la Empresa. Para eso la Empresa tiene que compartir su calendario con la cuenta de servicio con el permiso **«Realizar cambios (ver eventos privados como disponibles/ocupados)»** (antes bastaba con ver la disponibilidad).
+- Esta versión agrega la migración `espacios.0004` (campos `cliente`, `total` e `id_evento` en Reservacion), así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Crear un cliente de prueba (ya activo):
+
+   ```bash
+   python manage.py shell -c "from cuentas.models import Usuario; Usuario.objects.create_user(correo='cliente.prueba@ejemplo.com', password='Reserva2026-Hub', nombre='Cliente Prueba', is_active=True)"
+   ```
+
+2. Levantar el servidor con la llave de Google Calendar (ver «Configurar Google Calendar»).
+3. Iniciar sesión con `cliente.prueba@ejemplo.com`, abrir un espacio en <http://127.0.0.1:8000/espacios/buscar/> y dar clic en **Reservar espacio**.
+4. El correo de confirmación se imprime en la terminal donde corre `runserver`.
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_reservar_espacio_modelo espacios.tests.test_reservar_espacio_apoyo espacios.tests.test_reservar_espacio_servicio espacios.tests.test_reservar_espacio_vistas
+```
+## Cancelar reserva
+
+El Cliente puede cancelar sus reservaciones y la Empresa las de sus espacios (con sesión iniciada). Se entra desde Inicio → **Mis reservas**. Solo se pueden cancelar reservaciones que todavía no empiezan. Rutas de la app `espacios`:
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/reservaciones/` | Mis reservaciones (Cliente) o reservaciones de mis espacios (Empresa) |
+| `/espacios/reservaciones/<id>/` | Detalle de la reservación, políticas y botón **Cancelar reserva** |
+| `/espacios/reservaciones/<id>/cancelar/` | Revisa la reservación y muestra el pop-up para confirmar, con el reembolso |
+| `/espacios/reservaciones/<id>/cancelar/confirmar/` | Cancela la reservación (solo por POST) |
+
+- La reservación no se borra: queda **cancelada** con su reembolso simulado y el horario se libera.
+- Con 24 horas o más de anticipación se reembolsa el total pagado; con menos, el reembolso es $0. El reembolso es simulado, solo se registra.
+- No se puede cancelar una reservación que ya inició, que ya finalizó o que ya está cancelada.
+- Una reservación ajena sale como «no encontrada» (404).
+- Al cancelar se borra el evento del Google Calendar de la Empresa. Si Google Calendar no responde, la reservación se cancela igual y sale el aviso de que hay que borrar el evento a mano. En ese caso la reservación conserva su `id_evento`, y el detalle se lo recuerda a la Empresa.
+- Se manda un correo de confirmación al Cliente y a la Empresa. Si el correo falla, la reservación se cancela igual y sale el aviso.
+- Esta versión agrega la migración `espacios.0005` (campos `cancelada_en` y `reembolso` en Reservacion), así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Crear un cliente de prueba y una reservación (ver «Reservar espacio»), o crear una desde <http://127.0.0.1:8000/admin/espacios/reservacion/add/> con un cliente, estado Confirmada, total 700, el campo **Id evento** vacío (así no se toca Google Calendar) y fecha futura.
+2. Iniciar sesión con el cliente, entrar a **Mis reservas**, abrir la reservación y dar clic en **Cancelar reserva** → **Confirmar cancelación**.
+3. Para ver el caso sin reembolso, crear otra reservación que empiece en menos de 24 horas.
+4. Para ver que no deja cancelar, crear una reservación que ya empezó: el botón sale desactivado.
+5. Los correos se imprimen en la terminal donde corre `runserver`.
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_cancelar_reservacion
+```
+
+## Verificar siguiente fecha disponible
+
+Parte de Publicar espacio. Al llegar a **Precio y disponibilidad**, el sistema revisa el Google Calendar de la Empresa (de hoy al 31 de diciembre de 2026) y propone como primer horario el siguiente día libre de 9:00 a 18:00, con el mensaje «Siguiente fecha disponible: …». **+ Añadir horario** propone el siguiente día libre que no esté en la lista.
+
+- Si no hay fechas libres o Google Calendar no responde, el horario queda vacío con un mensaje para escribirlo a mano.
+- Si la Empresa no ha vinculado su calendario, se abre **Vincular Google Calendar** y al terminar regresa al paso 2.
+
+Pruebas:
+
+```bash
+python manage.py test espacios.tests.test_siguiente_fecha
+```
+
+## Eliminar usuario (caso de uso 3)
+
+Es una **baja lógica**: la cuenta se desactiva pero no se borra, y su correo queda reservado.
+
+- **Usuario (Cliente o Empresa):** desde su pantalla de inicio, «Eliminar mi cuenta» (`/cuentas/eliminar-cuenta/`). Pide la contraseña para confirmar, cierra la sesión y muestra «Tu cuenta fue eliminada».
+- **Administrador:** en `/admin/` → Usuarios, selecciona cuentas y usa la acción «Dar de baja a los usuarios seleccionados». El panel no permite borrar usuarios.
+- **Reactivar una cuenta:** en `/admin/` abre el usuario y marca «activa».
+- Las cuentas de administrador no se eliminan desde la pantalla de usuario.
+
+Definición completa del caso de uso, para la Especificación: `ESPECIFICACION_ELIMINAR_USUARIO.md`.
+
+Pruebas: `python manage.py test cuentas.tests.test_eliminar_usuario`
+
