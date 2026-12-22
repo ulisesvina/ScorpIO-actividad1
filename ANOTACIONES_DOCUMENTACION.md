@@ -180,3 +180,37 @@ especificación de la segunda iteración y en los diagramas de clases y de secue
 15. El Administrador no tiene un enlace a "Espacios de la plataforma" en Inicio, porque Inicio es de la app cuentas. Por ahora se entra con la dirección /espacios/plataforma/.
 16. Desde /admin/ todavía se puede borrar un espacio de verdad, junto con sus reservaciones. Para eliminar hay que usar la página y no el panel.
 17. Reservar espacio tiene que revisar que el espacio siga publicado (su flujo A8).
+
+---
+
+# Anotaciones — Caso de uso: Reservar espacio (Belén, iteración 2)
+
+Aquí anoto lo que quedó diferente a los documentos de Reservar espacio (especificación de la segunda
+iteración y diagramas de clases y de secuencia) y las decisiones que tomamos donde no estaba definido.
+
+## Especificación de requerimientos
+1. Solo un Cliente puede reservar. Si entra una Empresa le sale 403 y en Ver espacio el botón «Reservar espacio» le aparece desactivado. El Administrador (`is_staff`) no es Empresa, así que también puede reservar.
+2. Solo se puede reservar del 1 de noviembre al 31 de diciembre de 2026, que son las mismas fechas que revisa Publicar espacio en Google Calendar. Tampoco se puede reservar una hora que ya pasó.
+3. Si el precio es por hora el cliente escoge la hora inicial y la final, y tienen que quedar dentro de un horario del espacio ese día de la semana. El total es precio × horas.
+4. Si el precio es por día el cliente escoge uno de los horarios del espacio completo y el total es el precio del día. La especificación no decía cómo se escoge el horario en este caso.
+5. Por semana todavía no se puede reservar, porque no está definido qué días abarca una semana. Sale el mensaje «Este espacio todavía no se puede reservar por semana».
+6. A4 dice «marcar en gris» los horarios ocupados. Cuando el cliente ya escogió la fecha, abajo de los horarios del espacio salen en gris las reservaciones de ese día, y si escoge uno que choca sale el mensaje de A4.
+7. Para A8 se regresa a Buscar espacios con el aviso que ya tenía Eduardo en el catálogo, en lugar de poner otro texto. Así el mensaje es el mismo en Ver espacio y en Reservar espacio.
+8. Si la Empresa no ha vinculado su Google Calendar se trata como E2 (no se puede revisar la disponibilidad), porque no hay forma de saber si el horario está libre.
+9. E3: si el correo no se puede mandar, la reservación sí queda hecha y sale «Tu reservación se hizo correctamente, pero no pudimos mandarte el correo de confirmación».
+10. Los casos de prueba usan el 7/12/2026 como fecha futura. Como ya pasó, en las pruebas automáticas se hace como si hoy fuera el 18/11/2026 y Google Calendar se simula.
+
+## Diseño detallado (diagramas)
+11. A Reservacion le agregué `cliente`, `total` e `id_evento` (todos opcionales para no romper las reservaciones que ya existían) y el método `confirmar()`. Es la migración espacios.0004. En el diagrama Reservacion tiene fecha, horaInicio y horaFin; en el código se quedó con `inicio` y `fin` como lo dejó Editar espacio.
+12. ReservarEspacioService está en servicios/reservar_espacio.py. Sus métodos se llaman como en el diagrama pero en snake_case: `obtener_espacio()`, `validar_datos()`, `verificar_disponibilidad()`, `calcular_total()` y `crear_reservacion()`. Agregué `verificar_conflictos()` (A4/A6) y `revisar()`, que junta los pasos para la pantalla «Revisar y pagar».
+13. ReservacionController está en views_reservacion.py, en un archivo aparte como los otros casos de uso. Lo que el cliente llena se guarda en la sesión entre el formulario y «Revisar y pagar», y antes de pagar se vuelve a revisar todo.
+14. Las pantallas son reservar_espacio.html (ReservarEspacioIH), revisar_y_pagar.html (RevisarYPagarIH) y reservacion_confirmada.html (ReservacionConfirmadaIH). El MensajeIH de éxito es un pop-up como en Eliminar espacio.
+15. ServicioPagoSimulado es servicios/pago_simulado.py y no cobra nada, solo regresa un folio de prueba. ServicioCorreo es servicios/correo_reservacion.py; lo dejé en la app espacios y no en cuentas para no mover el código de correos de Inicio de sesión.
+16. ServicioGoogleCalendar es el mismo servicios/google_calendar.py de Publicar espacio. Se agregó el permiso `calendar.events` para poder crear el evento de la reservación, así que la Empresa tiene que compartir su calendario con la cuenta de servicio con «Realizar cambios (ver eventos privados como disponibles/ocupados)».
+17. Guardar la reservación, crear el evento en Google Calendar y el pago van en una sola transacción. Si falla la base de datos (E1) o Google Calendar (E2) no se guarda nada. El espacio se bloquea con `select_for_update()` para que dos clientes no reserven el mismo horario al mismo tiempo (A6).
+18. Al sincronizar los horarios en Publicar y Editar espacio, los eventos que creó Reserva-Hub ya no cuentan como «ocupados». Con esto queda resuelta la nota 19 de Editar espacio.
+
+## Pendientes y riesgos
+19. Si el evento se crea en Google Calendar pero luego falla la base de datos, la reservación no se guarda pero el evento se queda en el calendario. Habría que borrarlo a mano.
+20. El cliente todavía no tiene una pantalla de «Mis reservaciones»; solo ve la confirmación al terminar. Cancelar una reservación tampoco está hecho.
+21. Las reservaciones que se crean desde /admin/ no crean evento en Google Calendar.

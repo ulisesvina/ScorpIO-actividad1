@@ -234,3 +234,37 @@ Pueden eliminar espacios la Empresa (solo los suyos) y el Administrador (cualqui
 ```bash
 python manage.py test espacios.tests.test_eliminar_espacio_modelo espacios.tests.test_eliminar_espacio_servicio espacios.tests.test_eliminar_espacio_vistas
 ```
+
+## Reservar espacio
+
+Solo un Cliente puede reservar (una Empresa no). Se entra desde **Buscar espacios** → el espacio → **Reservar espacio**. El pago es simulado, no se cobra nada.
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/<id>/reservar/` | Formulario: fecha, horario y número de personas |
+| `/espacios/<id>/reservar/revisar/` | Revisar y pagar (resumen con el total) |
+| `/espacios/<id>/reservar/cancelar/` | Cancela antes de pagar, no se guarda nada |
+| `/espacios/reservaciones/<id>/` | Reservación confirmada (solo la ve el cliente que la hizo) |
+
+- Por hora se escoge hora inicial y final; por día se escoge uno de los horarios del espacio. Por semana todavía no se puede reservar.
+- Solo se puede reservar del 1 de noviembre al 31 de diciembre de 2026.
+- Cada reservación crea un evento en el Google Calendar de la Empresa. Para eso la Empresa tiene que compartir su calendario con la cuenta de servicio con el permiso **«Realizar cambios (ver eventos privados como disponibles/ocupados)»** (antes bastaba con ver la disponibilidad).
+- Esta versión agrega la migración `espacios.0004` (campos `cliente`, `total` e `id_evento` en Reservacion), así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Crear un cliente de prueba (ya activo):
+
+   ```bash
+   python manage.py shell -c "from cuentas.models import Usuario; Usuario.objects.create_user(correo='cliente.prueba@ejemplo.com', password='Reserva2026-Hub', nombre='Cliente Prueba', is_active=True)"
+   ```
+
+2. Levantar el servidor con la llave de Google Calendar (ver «Configurar Google Calendar»).
+3. Iniciar sesión con `cliente.prueba@ejemplo.com`, abrir un espacio en <http://127.0.0.1:8000/espacios/buscar/> y dar clic en **Reservar espacio**.
+4. El correo de confirmación se imprime en la terminal donde corre `runserver`.
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_reservar_espacio_modelo espacios.tests.test_reservar_espacio_apoyo espacios.tests.test_reservar_espacio_servicio espacios.tests.test_reservar_espacio_vistas
+```
