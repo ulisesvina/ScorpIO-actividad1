@@ -54,8 +54,9 @@ Abre <http://127.0.0.1:8000/> en el navegador. Para detener el servidor, presion
 ## Integrantes Equipo ScorpIO
 
 - Belén — Responsable y Colaboración: http://127.0.0.1:8000/belen/
-
-- Emilaino — Responsable: http://127.0.0.1:8000/tunombre/
+- Emiliano — Responsable: http://127.0.0.1:8000/tunombre/
+- Eduardo — Responsable de calidad: http://127.0.0.1:8000/eduardo/
+- Ulises — Técnico
 
 ## Registro de usuarios (caso de uso 1)
 
@@ -114,8 +115,126 @@ No subas credenciales al repositorio.
 - Si la cuenta aún está pendiente de verificación, no se crea la sesión y se ofrece «Reenviar correo».
 - Tras iniciar sesión se lleva a `/cuentas/inicio/` (o a la página que se pidió, si es del mismo sitio).
 - La sesión usa el sistema de sesiones de Django (cookie de sesión; duración por defecto de 2 semanas).
+feat/iniciar-sesion
 - **Cerrar sesión aún no está implementado** (es otro caso de uso). Mientras tanto, la pantalla de inicio de sesión sigue disponible aunque ya haya una sesión abierta (muestra un aviso): al entrar con otra cuenta, la sesión anterior se reemplaza.
+=======
+- Para salir se usa **Cerrar sesión** (caso de uso 3): el botón está en la pantalla de inicio, pide confirmar y regresa a `/cuentas/iniciar-sesion/`.
+main
 
 Probarlo: registra una cuenta, abre el enlace del correo que imprime la terminal y luego inicia sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/>.
 
 Pruebas del caso de uso: `python manage.py test cuentas.tests.test_inicio_sesion`
+
+## Publicar espacio (caso de uso 4)
+
+Solo pueden entrar cuentas de tipo Empresa que hayan iniciado sesión. Rutas de la app `espacios`:
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/` | Mis espacios |
+| `/espacios/publicar/` | Paso 1: información general y fotos |
+| `/espacios/publicar/precio-y-horarios/` | Paso 2: precio, modalidad, horarios y sincronizar con Google Calendar |
+| `/espacios/publicar/revisar/` | Paso 3: revisar y publicar |
+| `/espacios/<id>/publicado/` | Mensaje de espacio publicado |
+| `/espacios/google-calendar/` | Vincular el Google Calendar de la empresa |
+
+### Configurar Google Calendar
+
+1. En Google Cloud crear un proyecto, habilitar **Google Calendar API**, crear una **cuenta de servicio** (sin roles) y descargar su clave en JSON.
+2. Guardar la clave fuera del repositorio y decirle a Django dónde está:
+   ```bash
+   export GOOGLE_CALENDAR_CREDENCIALES="$HOME/.config/reserva-hub/google-calendar.json"
+   ```
+3. En Google Calendar, compartir el calendario con el correo de la cuenta de servicio con el permiso "Ver solo disponibilidad" y copiar el ID del calendario.
+4. En la página, entrar a "Vincular Google Calendar" y pegar el ID.
+
+Si no está configurada la variable, al sincronizar sale "No fue posible sincronizar el calendario" (flujo E1).
+
+### Probarlo en local
+
+1. Crear una empresa de prueba (solo la primera vez):
+
+   ```bash
+   python manage.py shell -c "
+   from cuentas.models import Usuario, Empresa
+   u, _ = Usuario.objects.get_or_create(correo='empresa.prueba@ejemplo.com', defaults=dict(nombre='Clínica Ejemplo', es_empresa=True, is_active=True))
+   u.set_password('Reserva2026-Hub'); u.save()
+   Empresa.objects.get_or_create(usuario=u, defaults=dict(rfc='CEJ010203AB1'))
+   "
+   ```
+
+2. Iniciar sesión en <http://127.0.0.1:8000/cuentas/iniciar-sesion/> con `empresa.prueba@ejemplo.com` y `Reserva2026-Hub`.
+3. Entrar a <http://127.0.0.1:8000/espacios/> y dar clic en "+ Publicar espacio".
+
+Algunos detalles de las pantallas:
+
+- Las fotos se ven en miniatura desde que se eligen y cada una tiene su "×" para quitarla. Cuando ya se subieron, se puede dar clic en una para cambiarla sin perder lo que ya se escribió.
+- En el paso 2 el primer horario que aparece es el día de la siguiente fecha libre (de 9:00 a 18:00) en el Google Calendar de la empresa. "+ Añadir horario" pone el día que sigue al de la última fila.
+
+### Pruebas
+
+```bash
+python manage.py test espacios
+```
+
+## Editar espacio
+
+Solo la Empresa dueña del espacio puede editarlo (con sesión iniciada). Desde **Mis espacios** (`/espacios/`) cada espacio publicado tiene el botón **Editar**. Rutas de la app `espacios`:
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/<id>/editar/` | Carga los datos guardados del espacio y abre el paso 1 |
+| `/espacios/<id>/editar/informacion/` | Paso 1: información general, dimensiones y fotos |
+| `/espacios/<id>/editar/precio-y-horarios/` | Paso 2: precio, modalidad, horarios y Google Calendar |
+| `/espacios/<id>/editar/revisar/` | Paso 3: revisar y guardar cambios |
+| `/espacios/<id>/editar/cancelar/` | Descarta los cambios (el espacio no se modifica) |
+| `/espacios/<id>/actualizado/` | Mensaje de cambios guardados |
+
+- Nada se guarda en la base de datos hasta presionar **Guardar cambios**.
+- Si no cambian el precio ni los horarios, se puede continuar sin volver a sincronizar Google Calendar; si cambian, hay que sincronizar de nuevo.
+- No se puede bajar la capacidad ni quitar horarios si eso deja fuera a una **reservación vigente** (pendiente o confirmada que aún no termina).
+
+Esta versión agrega la migración `espacios.0002` (campo `dimensiones_m2` y modelo `Reservacion`), así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Iniciar sesión con una empresa y publicar un espacio (ver «Publicar espacio»).
+2. Como todavía no existe «Reservar espacio», para probar las reservaciones crear una desde <http://127.0.0.1:8000/admin/espacios/reservacion/add/> (con un usuario staff) en un día y hora que estén dentro de los horarios del espacio.
+3. Entrar a <http://127.0.0.1:8000/espacios/> → **Editar** e intentar bajar la capacidad por debajo de esa reservación o quitar su horario.
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_reservacion espacios.tests.test_editar_espacio_servicio espacios.tests.test_editar_espacio_vistas
+```
+
+## Eliminar espacio
+
+Pueden eliminar espacios la Empresa (solo los suyos) y el Administrador (cualquiera). Quedamos en que el Administrador es un usuario con `is_staff`, por ejemplo el superusuario. El espacio no se borra: queda **inactivo** y ya no sale en Mis espacios ni en Buscar espacios.
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/espacios/` | Mis espacios, cada espacio tiene el botón **Eliminar** |
+| `/espacios/<id>/eliminar/` | Revisa el espacio y muestra el pop-up para confirmar |
+| `/espacios/<id>/eliminar/confirmar/` | Deja el espacio inactivo |
+| `/espacios/plataforma/` | Espacios de la plataforma (solo el Administrador) |
+
+- No se puede eliminar un espacio que tiene reservaciones pendientes o confirmadas que todavía no pasan.
+- Esta versión agrega la migración `espacios.0003`, así que hay que correr `python manage.py migrate`.
+
+### Probarlo en local
+
+1. Como Empresa: iniciar sesión con `empresa.prueba@ejemplo.com`, entrar a <http://127.0.0.1:8000/espacios/> → **Eliminar** → **Confirmar eliminación**.
+2. Como Administrador: crear un superusuario con `python manage.py createsuperuser`, iniciar sesión y entrar a <http://127.0.0.1:8000/espacios/plataforma/>.
+3. Para ver que no deja eliminar con reservaciones, crear una desde <http://127.0.0.1:8000/admin/espacios/reservacion/add/> con fecha futura y estado Confirmada.
+4. Para volver a publicar los espacios eliminados:
+
+   ```bash
+   python manage.py shell -c "from espacios.models import Espacio; print(Espacio.objects.filter(estado='inactivo').update(estado='publicado'))"
+   ```
+
+### Pruebas
+
+```bash
+python manage.py test espacios.tests.test_eliminar_espacio_modelo espacios.tests.test_eliminar_espacio_servicio espacios.tests.test_eliminar_espacio_vistas
+```

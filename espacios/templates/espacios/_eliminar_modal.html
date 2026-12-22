@@ -1,0 +1,33 @@
+{% comment %}
+  Pop-ups de Eliminar espacio
+  - ConfirmarEliminacionIH: se abre cuando la vista manda "confirmar"
+  - MensajeIH: muestra los mensajes (éxito, A2, A3 y E1)
+  Antes de incluirlo hay que definir url_lista (a dónde regresa "Cancelar")
+{% endcomment %}
+{% if confirmar %}
+<dialog class="modal" open>
+  <h2>Eliminar espacio</h2>
+  <p>{{ mensaje_confirmacion }}</p>
+  <form method="post" action="{% url 'espacios:confirmar_eliminacion' confirmar.pk %}" class="acciones centradas">
+    {% csrf_token %}
+    <a class="boton secundario" href="{{ url_lista }}">Cancelar</a>
+    <button type="submit" class="boton">Confirmar eliminación</button>
+  </form>
+</dialog>
+{% endif %}
+
+{% if messages %}
+<dialog class="modal" open>
+  {% for mensaje in messages %}
+    {% if mensaje.tags == 'success' %}
+      <div class="icono-exito" aria-hidden="true">✓</div>
+    {% else %}
+      <div class="icono-error" aria-hidden="true">×</div>
+    {% endif %}
+    <p role="alert">{{ mensaje }}</p>
+  {% endfor %}
+  <div class="acciones centradas">
+    <button type="button" class="boton" onclick="this.closest('dialog').close()">Aceptar</button>
+  </div>
+</dialog>
+{% endif %}

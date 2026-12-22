@@ -66,5 +66,117 @@ Especificación de requerimientos, del Diseño detallado o del Plan, para homolo
 42. Al integrar «Publicar espacio», enlazar «Mis espacios» y «Publicar espacio» en `inicio.html`.
 
 ## Riesgos y limitaciones
-43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue.
+43. No hay límite de intentos fallidos de inicio de sesión (fuerza bruta). Recomendable antes de cualquier despliegue<<<<<<< feat/iniciar-sesion
 44. **Sesión abierta y pantalla de inicio de sesión:** la precondición dice «no tiene sesión abierta». Mientras no exista Cerrar sesión, la pantalla sigue accesible con un aviso y entrar con otra cuenta reemplaza la sesión anterior (Django renueva la sesión y descarta la anterior). Al implementar Cerrar sesión, decidir si se vuelve a redirigir al inicio a quien ya tiene sesión.
+=======
+
+
+---
+
+# Anotaciones — Caso de uso 4: Publicar espacio (Belén)
+
+Igual que en Registrar usuario, aquí anoto lo que quedó diferente a lo que dicen los documentos
+para que lo actualicemos después. Me basé sobre todo en el diagrama de clases de Publicar espacio
+y en el diagrama de secuencia, y cuando les faltaba algo lo tomé del diagrama general.
+
+## Especificación de requerimientos
+1. En las pantallas puse "Empresa" en lugar de "Proveedor", porque en el Plan quedamos en usar "empresa". También hay que cambiarlo en el paso 6 del flujo normal.
+2. Los mensajes son los mismos de la especificación. Ojo: para E3 hay dos versiones, el flujo dice "Ocurrió un problema al guardar las imágenes. Intente nuevamente" y el caso de prueba E-3 dice "No fue posible guardar las fotografías. Intenta cargarlas nuevamente". Usé el del flujo, hay que dejar uno solo.
+3. Formatos de foto: solo JPEG y PNG, porque no estaba definido. Además se revisa que el archivo de verdad sea una imagen y no solo que tenga la extensión.
+4. Los horarios son semanales (día de la semana con hora de inicio y fin) y valen del 1 de noviembre al 31 de diciembre de 2026, como lo acordamos El horario que aparece por defecto en el paso 2 ya no es lunes: es el día de la siguiente fecha (desde mañana) que esté libre de 9:00 a 18:00 en el Google Calendar de la empresa Si no hay calendario o Google no responde, se propone el día de mañana.
+5. Conflicto con Google Calendar (A5 y A9): si un día de ese horario ya tiene un evento, todo el horario de ese día de la semana se marca como "Ocupado en Google Calendar". Las fechas que ya pasaron no se toman en cuenta.
+6. Los horarios ocupados sí se guardan, pero con disponible = False, para que no aparezcan como disponibles (así lo pide la poscondición).
+7. Cuando sale "Datos guardados y calendario sincronizado" los datos se guardan en la sesión, no en la base de datos. Todo se guarda hasta que se presiona "Publicar", igual que en el diagrama de secuencia.
+8. Si después de sincronizar se cambia el precio o algún horario, hay que volver a sincronizar antes de poder continuar.
+9. Agregué dos cosas que no vienen en el prototipo: quitar una foto que ya se subió y eliminar una fila de horario. Sin eso no había forma de corregir los casos A2 y A4. También se puede dar clic en una foto ya subida para cambiarla por otra sin perder lo que ya se escribió en el formulario
+10. La precondición dice que la empresa ya tiene vinculado Google Calendar, pero ningún caso de uso explica cómo. Hice la pantalla "Vincular Google Calendar": la empresa comparte su calendario con la cuenta de servicio de Reserva-Hub (permiso "Ver solo disponibilidad") y escribe el ID de su calendario.
+11. En "Espacio publicado" no puse el botón "Ver espacio" porque ese caso de uso todavía no está. Tampoco puse el menú lateral (Inicio, Reservas, Perfil) porque esas pantallas aún no existen.
+12. En los prototipos de las páginas 43 y 44 están cambiados los títulos de "Después de sincronizar" y "Revisar y publicar". La imagen de "Falla al guardar las fotografías" está vacía.
+
+## Diseño detallado (diagramas)
+13. Algunas pantallas tienen nombres distintos entre diagramas (FormularioEspacio / FormularioEspacioIH, PantallaPrecioYHorarios / PantallaPrecioYDisponibilidadIH, MisEspaciosIH / PantallaMisEspaciosIH / PantallaEspacioH). Todas quedaron como plantillas. PublicarEspacioServicio y PublicarEspacioService son la misma clase, está en servicios/publicar_espacio.py.
+14. EspacioRepository, EspacioBD y ConexionBD no son clases propias, las cubre el ORM de Django (igual que hizo Emiliano). El espacio, la tarifa, los horarios y las fotos se guardan en una sola transacción, así que si falla la base de datos (E2) no queda nada guardado a medias.
+15. SincronizadoIH, que sale en el diagrama de navegación, no es una pantalla aparte. Es solo el estado de la pantalla de precio cuando ya se sincronizó, como se ve en los prototipos.
+16. Del diagrama general tomé: idEmpresa de Espacio (quedó como "empresa"), formato y esValida() de Fotografia, esValida() de Tarifa, esValido() y seSuperponeCon() de HorarioDisponible, y descartarTemporales() de AlmacenDeImagenes.
+17. En Tarifa usé "periodo" (diagrama de Publicar espacio) y no "modalidad" (diagrama general). En pantalla dice "Modalidad de tarifa": por hora, por día o por semana.
+18. Agregué el campo id_calendario a Empresa en la app cuentas (migración 0002). Emiliano lo había dejado pendiente para cuando se hiciera lo de Google Calendar. El idCalendario que aparece en Espacio en el diagrama general no lo usé.
+19. GoogleCalendarService tiene revisarHorarios() y consultarEventos(idCal, rango). Se conecta con una cuenta de servicio y solo consulta si los horarios están libres u ocupados, no lee los eventos. En el diagrama de secuencia Google Calendar no aparece; ahí revisarHorarios está en PublicarEspacioService, que en el código le pasa la consulta a este servicio.
+20. Fotos: el diagrama de secuencia las guarda hasta publicar, pero el flujo E3 y su prototipo piden avisar antes. Lo que hice: en el paso 1 se revisan y se guardan en una carpeta temporal, y al publicar se copian a la carpeta final. Las temporales se borran hasta que el espacio ya quedó registrado.
+21. Hay métodos en la secuencia que no estaban en el diagrama de clases: guardarDatosYSincronizar(), capturarDatos(datos, empresa) de Espacio y mostrarAviso(). capturar_datos quedó en el modelo y los otros dos dentro de la vista.
+22. Falta agregar al diagrama la pantalla "Vincular Google Calendar" y su formulario.
+
+## Plan del proyecto
+23. Dependencias nuevas: Pillow 11.3.0 (para revisar las imágenes), google-api-python-client 2.190.0 y google-auth 2.45.0 (para Google Calendar).
+24. Las fotos se guardan en la carpeta media/ del proyecto porque no tenemos hosting.
+25. En el Plan dice que la sincronización con Google Calendar es bidireccional. En Publicar espacio solo se lee la disponibilidad; crear eventos le tocaría a Reservar espacio.
+
+## Pendientes y riesgos
+26. La llave de la cuenta de servicio se configura con la variable GOOGLE_CALENDAR_CREDENCIALES. No hay que subirla nunca al repositorio.
+27. Si alguien empieza a publicar y deja el formulario sin presionar "Cancelar", sus fotos temporales se quedan en media/espacios/temporales/. Por ahora no se borran solas.
+28. No hay límite de tamaño ni de cantidad de fotos.
+
+---
+
+# Anotaciones — Caso de uso: Editar espacio
+
+Igual que en los casos anteriores, aquí está lo que quedó diferente a los documentos. Me basé en el
+diagrama de clases de Editar espacio (`plan/Editar Espacio.drawio.xml`) y reutilicé lo que ya estaba
+hecho en Publicar espacio.
+
+## Especificación de requerimientos
+1. Los mensajes de las reglas nuevas no estaban definidos; quedaron así:
+   «La capacidad no puede ser menor a N personas: hay reservaciones vigentes para esa cantidad»,
+   «Hay reservaciones vigentes fuera de los horarios disponibles (fechas). Conserve esos horarios para poder guardar los cambios»,
+   «Los cambios del espacio se guardaron correctamente» y, para E2, «No fue posible guardar los cambios. Intente nuevamente más tarde».
+   Los demás (campos vacíos, fotos, precio, horarios, Google Calendar, E3) son los mismos de Publicar espacio.
+2. **Reservación vigente:** estado pendiente o confirmada y que todavía no termina. Las canceladas, finalizadas o pasadas no impiden cambios.
+3. Una reservación sigue siendo compatible si cabe en la capacidad y queda completa dentro de un horario **disponible** del mismo día de la semana.
+4. Las reservaciones se revisan tres veces: al continuar del paso 1 (capacidad), al continuar del paso 2 (horarios) y otra vez justo antes de guardar (`revalidar`), por si alguien reservó mientras se editaba.
+5. Si no cambian el precio ni los horarios se puede guardar sin volver a sincronizar Google Calendar. Si cambian, se pide sincronizar otra vez (igual que la nota 8 de Publicar espacio).
+6. Las fotografías que se quitan se borran hasta presionar «Guardar cambios»; las nuevas se guardan como temporales igual que al publicar. Si se cancela, el espacio queda como estaba.
+7. Solo se pueden editar espacios publicados. Un espacio de otra empresa responde 404.
+
+## Diseño detallado (diagramas)
+8. `EditarEspacioController` (capa controlador) y `EditarEspacioServicio` (atributo `servicio` de `EspacioControllerEditarEspacio`) son la misma clase: `servicios/editar_espacio.py`. `EspacioControllerEditarEspacio` son las vistas de `views_edicion.py`.
+9. `EspacioRepositorio`, `ReservacionRepositorio` y `ConexionBD` no son clases propias, las cubre el ORM (como en los otros casos). `actualizarAtomico` es `actualizar_espacio()`: todo se guarda en una transacción con el espacio bloqueado (`select_for_update`).
+10. `DatosEdicionEspacioController` no es una clase: sus atributos viven en la sesión (`editar_espacio`) y en `FormularioEdicionEspacio` (`forms_edicion.py`). `invalidarSincronizacion()` y `descartar()` son funciones de la vista.
+11. **`Reservacion`** se crea aquí con lo que trae el diagrama (`inicio`, `fin`, `cantidadPersonas`, `estado`, `esVigente()`, `esCompatibleCon()`) y la relación 1 Espacio → 0..* Reservaciones. **No tiene cliente**: lo debe agregar Reservar espacio. Los estados (pendiente, confirmada, cancelada, finalizada) no estaban definidos. Se registró en el admin para poder hacer pruebas.
+12. **`dimensionesM2`** se agregó a `Espacio` como opcional, porque los espacios ya publicados no lo tienen y Publicar espacio no lo pide. Solo se captura al editar. Si se quiere obligatorio, hay que agregarlo también a Publicar espacio.
+13. `idCalendario` de `Espacio` no se usó: se sigue tomando de `Empresa.id_calendario` (nota 18 de Publicar espacio).
+14. Las pantallas `FormularioEspacioIH` y `PantallaPrecioYHorariosIH` son las mismas plantillas de Publicar espacio con el título «Editar espacio» y su propio botón Cancelar. `PantallaRevisarYGuardar` es `revisar_y_guardar.html` y su `mostrarMensaje()` / `volverAMisEspacios()` es la pantalla `espacio_actualizado.html`.
+15. `PantallaMisEspaciosIH.editarEspacios()` es el botón «Editar» de Mis espacios. `listarMisEspacios()` ya existía (vista `mis_espacios`).
+16. De `AlmacénDeImagenes` solo se usan `guardarFotografias()` y `descartarTemporales()`. `server_url`, `descargarFotografias()` y `obtenerPlaceholder()` no aplican a este caso.
+17. Al recargar un espacio guardado no se puede saber si un horario no disponible lo desactivó la empresa o estaba ocupado en Google Calendar (en la base solo hay `disponible`); en el paso 2 aparece como desactivado.
+
+## Pendientes y riesgos
+18. La pantalla «Vincular Google Calendar» regresa a Mis espacios aunque se haya entrado desde la edición.
+19. Cuando Reservar espacio cree eventos en Google Calendar, al volver a sincronizar los horarios de una reservación podrían salir como «ocupados» y la edición marcaría la reservación como fuera de horario. Hay que distinguir esos eventos cuando se implemente.
+20. Igual que en Publicar espacio, las fotos temporales de una edición abandonada sin cancelar se quedan en `media/espacios/temporales/`.
+# Anotaciones — Caso de uso: Eliminar espacio (Belén, iteración 2)
+
+Igual que en Publicar espacio, aquí anoto lo que quedó diferente a los documentos. Me basé en la
+especificación de la segunda iteración y en los diagramas de clases y de secuencia de Eliminar espacio.
+
+## Especificación de requerimientos
+1. Acordamos que el Administrador es un usuario con `is_staff` (el mismo que puede entrar a /admin/), porque en el sistema no había un rol de Administrador. Esto también le puede servir a Eliminar usuario.
+2. Eliminar no borra el espacio: solo le cambia el estado a "inactivo" (migración espacios.0003). Se quedan guardados sus fotos, precio, horarios y reservaciones, como pide la poscondición.
+3. Para A2 cuentan las reservaciones pendientes o confirmadas que todavía no terminan (se usa Reservacion.es_vigente(), que ya existía por Editar espacio). Las canceladas, finalizadas o que ya pasaron no impiden eliminar.
+4. El mensaje de A2 lo tomé completo de la especificación ("...pendientes ([fechas]). Podrás eliminarlo cuando terminen o se cancelen"), porque en el diagrama de secuencia viene recortado. Las fechas salen así: 07/12/2026 10:00–12:00.
+5. Errores en los casos de prueba: en CP4 (A2) el resultado esperado tiene el mensaje de A3, debería ser el de A2. CP5 no tiene resultado esperado (debería ser "El espacio que buscas ya no está disponible"). CP6 dice "Alternativo A4" pero es el excepcional E1.
+6. Mis espacios ahora solo muestra los espacios publicados. Antes mostraba todos porque no existía otro estado.
+7. Cuando un espacio se elimina, Ver espacio y Editar espacio ya no lo dejan abrir. No tuve que cambiar nada de esos casos de uso porque ya revisaban que el espacio estuviera publicado.
+
+## Diseño detallado (diagramas)
+8. EliminarEspacioService está en servicios/eliminar_espacio.py con validar_permiso(), revisar_reservaciones_vigentes() y desactivar_espacio().
+9. eliminarEspacio() y confirmarEliminacion() de EspacioController están en views_eliminacion.py (eliminar_espacio y confirmar_eliminacion). Lo puse en un archivo aparte, como views_edicion.py y views_catalogo.py.
+10. PantallaMisEspaciosIH es mis_espacios.html (se agregó el botón Eliminar). ListaEspaciosPlataformaIH es espacios_plataforma.html (/espacios/plataforma/). ConfirmarEliminacionIH y MensajeIH son pop-ups en _eliminar_modal.html; los mensajes se pasan con los mensajes de Django.
+11. Espacio.desactivar() es nuevo. estaDisponible() y perteneceA() ya existían, los hizo Ulises en Editar espacio.
+12. EspacioRepository, ReservacionRepository y ConexionBD los cubre el ORM, igual que en Publicar espacio. La revisión de reservaciones y el cambio de estado van en una sola transacción, así que si falla la base de datos (E1) el espacio sigue publicado.
+13. En el diagrama validarPermiso() solo revisa perteneceA(empresa). En el código, si el usuario es Administrador esa revisión se salta.
+14. En el diagrama Reservacion tiene fecha, horaInicio y horaFin. En el código (Editar espacio) quedó como inicio y fin, no lo cambié.
+
+## Pendientes y riesgos
+15. El Administrador no tiene un enlace a "Espacios de la plataforma" en Inicio, porque Inicio es de la app cuentas. Por ahora se entra con la dirección /espacios/plataforma/.
+16. Desde /admin/ todavía se puede borrar un espacio de verdad, junto con sus reservaciones. Para eliminar hay que usar la página y no el panel.
+17. Reservar espacio tiene que revisar que el espacio siga publicado (su flujo A8).
+main
