@@ -214,3 +214,25 @@ iteración y diagramas de clases y de secuencia) y las decisiones que tomamos do
 19. Si el evento se crea en Google Calendar pero luego falla la base de datos, la reservación no se guarda pero el evento se queda en el calendario. Habría que borrarlo a mano.
 20. El cliente todavía no tiene una pantalla de «Mis reservaciones»; solo ve la confirmación al terminar. Cancelar una reservación tampoco está hecho.
 21. Las reservaciones que se crean desde /admin/ no crean evento en Google Calendar.
+
+---
+
+# Anotaciones — Caso de uso: Verificar siguiente fecha disponible (Belén, iteración 2)
+
+Este caso de uso es un parche de Publicar espacio. Aquí anoto lo que quedó diferente a la especificación.
+
+## Especificación de requerimientos
+1. Una parte ya estaba hecha desde la iteración 1 (proponer el día libre en lugar del lunes). En esta iteración se agregó el mensaje «Siguiente fecha disponible: [día, fecha]», el botón «+ Añadir horario» con la siguiente fecha libre, A1, A3 y E1.
+2. La búsqueda empieza hoy, como dice la especificación, pero si ya pasaron las 9:00 empieza mañana, porque el horario de hoy ya no está completo.
+3. El horario que se busca es de 9:00 a 18:00 (en la especificación dice «[confirmar]»).
+4. En los flujos alternos no viene la condición de cada uno; las tomé de los casos de prueba (CP3 para A1, CP4 para A3 y CP5 para E1).
+5. En A1 y E1 el horario queda vacío con la opción «Escoge un día». Si la Empresa no lo llena, sale el error de horarios de Publicar espacio (A4).
+6. A3: si la Empresa no tiene calendario, al llegar a «Precio y disponibilidad» se abre «Vincular Google Calendar». Al vincularlo ya regresaba al paso 2 (eso venía de Publicar espacio) y ahí vuelve a buscar la fecha.
+
+## Diseño detallado
+7. Para este caso no hay diagramas. El servicio está en servicios/siguiente_fecha.py (`buscar_siguiente_fecha()` y `sugerir_horario()`) y usa `consultar_eventos()` de google_calendar.py.
+8. «+ Añadir horario» en Publicar usa la función nueva `_agregar_fila_sugerida()`. La función `_agregar_fila()` que también usa Editar espacio no se cambió, así que en Editar (y en Publicar si no hay calendario) la fila nueva sigue siendo el día siguiente.
+9. `primer_dia_libre()` de google_calendar.py ya no se usa. No la borré para no chocar con los cambios de Reservar espacio en ese archivo; se puede quitar después de fusionar los dos.
+
+## Pendientes y riesgos
+10. Cada clic en «+ Añadir horario» consulta Google Calendar, así que tarda un poco más que antes.

@@ -18,7 +18,7 @@ from PIL import Image
 
 from cuentas.models import Empresa, Usuario
 from espacios.models import Espacio, HorarioDisponible
-from espacios.servicios import almacen_imagenes, google_calendar
+from espacios.servicios import almacen_imagenes, google_calendar, siguiente_fecha
 from espacios.views import SESION_BORRADOR
 
 MEDIA_PRUEBAS = tempfile.mkdtemp()
@@ -86,7 +86,7 @@ class PublicarEspacioVistasTests(TestCase):
         self.empresa = crear_empresa()
         self.client.force_login(self.empresa.usuario)
         # el horario sugerido no debe consultar Google Calendar en las pruebas
-        sugerencia = mock.patch.object(google_calendar, 'primer_dia_libre', return_value=date(2026, 12, 1))
+        sugerencia = mock.patch.object(siguiente_fecha, 'buscar_siguiente_fecha', return_value=date(2026, 12, 1))
         sugerencia.start()
         self.addCleanup(sugerencia.stop)
 
@@ -221,10 +221,12 @@ class PublicarEspacioVistasTests(TestCase):
         self.assertEqual(self.borrador()['tarifa']['precio'], '350')  # se conserva lo capturado
 
     def test_sin_calendario_vinculado_ofrece_vincularlo(self):
+        # Verificar siguiente fecha disponible (A3): ahora se abre "Vincular Google Calendar"
         self.empresa.id_calendario = ''
         self.empresa.save()
-        self.llenar_paso_1()
-        self.assertContains(self.client.get(reverse('espacios:precio_y_horarios')), 'Vincular Google Calendar')
+        self.client.post(reverse('espacios:formulario_espacio'), {**PASO_1, 'fotografias': [imagen()]})
+        respuesta = self.client.get(reverse('espacios:precio_y_horarios'))
+        self.assertRedirects(respuesta, reverse('espacios:vincular_calendario'))
 
     def test_siguiente_sin_sincronizar_no_avanza(self):
         self.llenar_paso_1()

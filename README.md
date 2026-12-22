@@ -300,3 +300,16 @@ El Cliente puede cancelar sus reservaciones y la Empresa las de sus espacios (co
 ```bash
 python manage.py test espacios.tests.test_cancelar_reservacion
 ```
+
+## Verificar siguiente fecha disponible
+
+Parte de Publicar espacio. Al llegar a **Precio y disponibilidad**, el sistema revisa el Google Calendar de la Empresa (de hoy al 31 de diciembre de 2026) y propone como primer horario el siguiente día libre de 9:00 a 18:00, con el mensaje «Siguiente fecha disponible: …». **+ Añadir horario** propone el siguiente día libre que no esté en la lista.
+
+- Si no hay fechas libres o Google Calendar no responde, el horario queda vacío con un mensaje para escribirlo a mano.
+- Si la Empresa no ha vinculado su calendario, se abre **Vincular Google Calendar** y al terminar regresa al paso 2.
+
+Pruebas:
+
+```bash
+python manage.py test espacios.tests.test_siguiente_fecha
+```
